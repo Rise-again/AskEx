@@ -1,6 +1,8 @@
 'use strict';
 const $ = s => document.querySelector(s)
 const {people:P,questions:Q}=Story
+const online=window.DeepTalk
+const localLink='<a style="color:inherit;text-decoration:underline" href="http://127.0.0.1:32179/mobile/">打开 DeepSeek 版</a>'
 const page=$('#page'), tabs=$('#tabs'), app=$('#app'), overlay=$('#overlay'), sheet=$('#sheet')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const I=(name,size=21)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
@@ -114,7 +116,7 @@ function duoPage(){
  <h2>这次想聊什么？</h2>
  <div class="choices">${items.map(([ic,n],i)=>B('conflict',n,`<span class="badge k${i}">${I(ic,18)}</span><span class="grow">${n}</span><span class="radio">${I('Check',14)}</span>`,`choice ${i===conflict?'on':''}`,i)).join('')}</div>
  <textarea class="free-text" id="extra" placeholder="也可以自己说说发生了什么…" aria-label="自定义矛盾" maxlength="350">${esc(extra)}</textarea>
- ${B('begin','开始四人调解',I('HeartHandshake',21)+'开始四人调解','primary')}<p class="fine">仅在本机模拟四人对话，不会联系任何人</p>`
+ ${B('begin','开始四人调解',I('HeartHandshake',21)+'开始四人调解','primary')}<p class="fine">${online?"DeepSeek 模拟四人对话，不会联系任何人":"仅在本机模拟四人对话，不会联系任何人"}</p>`
 }
 const listPerson=(id,act='solo',end=I('ChevronRight',17),cls='')=>B(act,act==='solo'?'和'+P[id].name+'单聊':P[id].name,A(id)+`<span class="grow"><b class="one">${nameOf(id)}</b><small>${esc(P[id].rel)} · ${esc(P[id].trait)}</small></span>`+end,'list-item '+cls,id)
 function minePage(){
@@ -123,7 +125,7 @@ function minePage(){
  <div class="card"><div class="list-item">${I('HandHeart',22)}<div class="grow"><b>陪我走出分手</b><small>单聊优先推荐放下与告别的话题</small></div>${switcher()}</div></div>
  <div class="section-head between"><h2>我的前任分身</h2>${B('create','创建分身',I('Plus',16)+'创建分身','link pink')}</div>
  <div class="card">${exes.map(id=>listPerson(id)).join('')}</div>
- <p class="fine">预设人物与经历均为虚构，对话由本地脚本模拟。<br>导入的片段只在当前页面使用，刷新后清空。</p>`
+ <p class="fine">${online?online.source+'<br>'+online.setup:'本地脚本模拟，刷新后清空。启动本机服务后可'+localLink}</p>`
 }
 function switcher(){return `<button type="button" role="switch" aria-label="陪我走出分手" aria-checked="${guide}" class="switch" data-act="guide"><span></span></button>`}
 let proposed=1, selected=[]
@@ -174,7 +176,7 @@ function drawChat(){
  <form class="compose" id="messageform">
  ${solo?B('timeline','回忆时间线',I('BookHeart',23),'utility',c.cast[0]):B('target','指定回复人',I('AtSign',23),'utility')}
  <textarea id="msg" rows="1" maxlength="500" enterkeyhint="send" placeholder="${solo?'说说心里话…':duo?'聊聊你的感受…':'问问前任团…'}" aria-label="输入消息">${esc(c.draft)}</textarea>${B('send','发送',I('ArrowUp',22),'go')}</form>
- <p class="fine">本地模拟对话，不代表本人观点</p>
+ <p class="fine">${online?online.footer:'离线模拟 · '+localLink}</p>
  </div></section>`
  renderLog()
 }
@@ -203,22 +205,15 @@ function renderLog(latest=true){
  log.innerHTML=`<div class="stamp">今天　${c.time}</div>`+c.messages.map(m=>bubble(c,m)).join('')+(who?bubble(c,{by:who,wait:true}):'')+
  (!c.turn&&solo?B('timeline','查看我们的回忆',image(P[c.cast[0]].memories[0])+`<span class="grow"><b>我们的回忆</b><small>${P[c.cast[0]].memories.length} 个时间点 · 回到那一天</small></span>`+I('ChevronRight',17),'mem-link',c.cast[0]):'')+
  (!c.turn&&!solo?`<div class="ready"><div class="stack">${c.cast.map(A).join('')}</div><h2>前任团到齐了</h2><p>${c.cast.map(nameOf).join('、')} 在等你提问</p></div>`:'')
+ if(online&&c.problem){
+  log.insertAdjacentHTML('beforeend',online.errorHTML(esc(c.problem.message)))
+  log.querySelector('[data-retry]').onclick=()=>runLive(c,c.problem.payload)
+ }
  $('.compose .go').disabled=!!who
  log.scrollTop=latest?log.scrollHeight:pos
 }
-function send(value){
- const c=current,text=value.trim()
- if(!text)return $('#msg').focus()
- if(c.queue.length)return toast('等大家说完再继续吧')
- const list=c.target?[c.target]:c.cast
- const seen=c.messages.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
- const fullTrio=list.join(',')==='0,1,2'
- c.queue=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev,seen,fullTrio})}))
- c.turn++;c.prev=text;c.updated=Date.now()
- c.messages.push({by:'me',text})
- c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
- renderLog()
- const queue=c.queue
+function addReplies(c,queue,delay){
+ c.queue=queue
  function next(){
   if(c.queue!==queue||!queue.length)return
   c.messages.push(queue.shift())
@@ -228,13 +223,52 @@ function send(value){
   }
   if(queue.length)setTimeout(next,820)
  }
- setTimeout(next,590)
+ if(delay)setTimeout(next,delay)
+ else next()
+}
+async function runLive(c,payload){
+ if(c.queue.length)return
+ c.problem=null
+ c.queue=[{by:payload.replyTo[0]}]
+ if(scene==='chat'&&current===c)renderLog()
+ try{
+  const replies=await online.generate(payload)
+  addReplies(c,replies,0)
+ }catch(error){
+  c.queue=[]
+  c.problem={payload,message:error.message}
+  if(scene==='chat'&&current===c)renderLog()
+ }
+}
+function send(value){
+ const c=current,text=value.trim()
+ if(!text)return $('#msg').focus()
+ if(c.queue.length)return toast('等大家说完再继续吧')
+ const list=c.target?[c.target]:c.cast
+ if(online){
+  const get=id=>P[id]
+  if(!online.allow(c.cast,get))return
+  c.messages.push({by:'me',text})
+  const payload=online.pack({room:c.room,cast:c.cast,replyTo:list,get,history:c.messages,topic:c.topic,stage:stages[stage],guide})
+  c.turn++;c.prev=text;c.updated=Date.now()
+  c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
+  runLive(c,payload)
+  return
+ }
+ const seen=c.messages.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
+ const fullTrio=list.join(',')==='0,1,2'
+ c.queue=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev,seen,fullTrio})}))
+ c.turn++;c.prev=text;c.updated=Date.now()
+ c.messages.push({by:'me',text})
+ c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
+ renderLog()
+ addReplies(c,c.queue,590)
 }
 function details(){
  const c=current
  showSheet('details',c.title,`<div class="cast">${[...c.cast,'me'].map(id=>`<div>${A(id)}<b class="one">${nameOf(id)}</b><small>${id==='me'?'我':id==='partner'?'现任 · 模拟':c.room==='duo'?id==='che'?'小宇的前任':'我的前任':esc(P[id].trait)}</small></div>`).join('')}</div>
  ${c.room==='solo'?B('timeline','回忆时间线',I('BookHeart')+'回忆时间线','soft',c.cast[0]):B('target','指定回复人',I('AtSign')+'指定回复人','soft')}
- ${B('history','对话记录',I('History')+'对话记录','soft')}<p class="fine">对话仅保留到本页面刷新或关闭。</p>`)
+ ${B('history','对话记录',I('History')+'对话记录','soft')}<p class="fine">${online?online.source+' '+online.setup:'对话仅保留到本页面刷新或关闭。'}</p>`)
 }
 function openTimeline(id){
  memoryId=id
@@ -260,7 +294,7 @@ function edit(){
  ${B('sample','使用示例聊天记录',I('Sparkles',17)+'使用示例聊天记录','demo')}<small>每行一条，如“南风：到家告诉我一声”。</small>`
  const form=`<label class="field">你们怎么认识的？<input class="entry" id="met" value="${esc(f.met)}" placeholder="比如，在操场散步时认识" maxlength="60"></label>
  <label class="field">最想回到哪一刻？<textarea class="entry" id="fragment" rows="4" maxlength="220" placeholder="写下难忘的一个场景，或对方说过的话">${esc(f.fragment)}</textarea></label>`
- showSheet('create','创建前任分身',`<p class="intro">建议使用虚构或脱敏内容，仅在本页读取。</p>
+ showSheet('create','创建前任分身',`<p class="intro">${online?'建议使用脱敏内容。'+online.source:'建议使用虚构或脱敏内容，仅在本页读取。'}</p>
  ${toggleSet('method',['导入聊天记录','手动填写'],f.method)}
  ${f.method===0?log:form}<label class="field">对方的昵称<input class="entry" id="nick" value="${esc(f.nick)}" maxlength="8" placeholder="怎么称呼对方？"></label>
  ${B('next','下一步','下一步'+I('ArrowRight',17),'primary')}`)

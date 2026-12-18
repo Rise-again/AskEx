@@ -1,0 +1,78 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {createApp}=require('./server.cjs')
+const {once}=require('node:events')
+const {randomUUID}=require('node:crypto')
+const key=randomUUID()
+const user='你还记得那天吗？'
+const single={room:'solo',cast:[{id:'1',name:'阿哲',relation:'异地恋',voice:'理性',memories:['雨夜']}],replyTo:['1'],history:[{by:'me',text:user}]}
+function completion(lines){
+ return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({replies:lines})}}]})
+}
+async function serve(t,fn){
+ const server=createApp({key:'',model:'',transport:fn})
+ server.listen(0,'127.0.0.1')
+ await once(server,'listening')
+ t.after(()=>server.close())
+ const url='http://127.0.0.1:'+server.address().port
+ const post=(path,body,origin=url)=>fetch(url+'/api/'+path,{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)})
+ return {url,post}
+}
+test('setup, same origin, whitelist, no credential exposure, disconnect',async t=>{
+ let sent=0
+ const {url,post}=await serve(t,async(endpoint,opts)=>{
+  assert.equal(opts.headers.Authorization,'Bearer '+key)
+  if(endpoint.endsWith('/models'))return Response.json({data:[{id:'deepseek-flash'}]})
+  assert.equal(endpoint,'https://api.deepseek.com/chat/completions')
+  const body=JSON.parse(opts.body)
+  assert.equal(body.model,'deepseek-flash')
+  assert.ok(!opts.body.includes(key))
+  assert.equal(JSON.parse(body.messages[1].content).history[0].text,user)
+  sent++
+  return completion([{id:'1',text:'你在听雨，我在听你嗑瓜子'}])
+ })
+ assert.match((await fetch(url+'/')).url,/setup/)
+ assert.equal((await post('chat',single)).status,401)
+ assert.equal((await post('key',{key},'https://other.example')).status,403)
+ assert.equal((await post('key',{key})).status,200)
+ for(const p of ['/api/status','/','/desktop/','/compare','/setup','/deepseek.js']){
+  const r=await fetch(url+p)
+  assert.equal(r.status,200)
+  assert.ok(!(await r.text()).includes(key))
+ }
+ for(const p of ['/.env','/.git/config','/api/server.cjs','/voice/train.cjs'])assert.equal((await fetch(url+p)).status,404)
+ assert.equal((await post('chat',{...single,replyTo:['partner']})).status,400)
+ assert.equal((await post('chat',single)).status,200)
+ assert.equal(sent,1)
+ assert.equal((await post('disconnect',{})).status,200)
+ assert.equal((await post('chat',single)).status,401)
+})
+test('reject repeats and incorrect speaker IDs, reorder replies and stop after one retry',async t=>{
+ let calls=0
+ const {post}=await serve(t,async url=>{
+  if(url.endsWith('/models'))return Response.json({data:[{id:'deepseek-v4-flash'}]})
+  calls++
+  if(calls===1)return completion([{id:'1',text:'刚下地铁。'}])
+  if(calls===2)return completion([{id:'1',text:'刚看见'}])
+  if(calls===3)return completion([{id:'2',text:'我也记得'},{id:'1',text:'嗯，记得'}])
+  return completion([{id:'me',text:'错了'}])
+ })
+ await post('key',{key})
+ const data={...single,history:[{by:'1',text:'刚下地铁。'},...single.history]}
+ assert.equal((await (await post('chat',data)).json()).replies[0].text,'刚看见')
+ assert.equal(calls,2)
+ const group={...single,room:'group',cast:[...single.cast,{...single.cast[0],id:'2'}],replyTo:['1','2']}
+ assert.deepEqual((await (await post('chat',group)).json()).replies.map(x=>x.by),['1','2'])
+ assert.equal((await post('chat',single)).status,502)
+ assert.equal(calls,5)
+})
+test('provider auth and billing failures do not fall back to scripted replies',async t=>{
+ const {post}=await serve(t,async(url,opts)=>url.endsWith('/models')?Response.json({data:[{id:'deepseek-flash'}]}):new Response(opts.headers.Authorization,{status:402}))
+ await post('key',{key})
+ const r=await post('chat',single)
+ assert.equal(r.status,402)
+ const error=await r.text()
+ assert.ok(!error.includes(key))
+ assert.match(error,/余额/)
+})

@@ -837,6 +837,9 @@ function seed(id){
 }
 let active='group', stage='单身中', guide=false, currentModal='', toastTimer
 const chats={}, drafts={}, pages={}, pending={}
+const online=window.DeepTalk, failures=new Map()
+const mobileLink='<a style="color:inherit;text-decoration:underline" href="http://127.0.0.1:32179/desktop/">打开 DeepSeek 版</a>'
+$('footer').innerHTML=online?online.footer:'离线演示 · '+mobileLink
 function messages(id=active){return chats[id]??=seed(id)}
 function toast(s){
  const t=dialog.open?$('#d-note'):$('#toast')
@@ -901,6 +904,11 @@ function draw(scroll=true,animate=false){
    const cards=p.memories.map(([date,label,desc],i)=>btn('revisit','聊聊'+label,`<span>${icon(signs[i],21)}${esc(date)}</span><b>${esc(label)}</b><small>${esc(desc)}</small><em>聊聊这一刻 ${icon('ArrowRight',14)}</em>`,'flash',active+'-'+i)).join('')
    chat.insertAdjacentHTML('beforeend',`<section class="recollections"><h3>${icon('History',17)}想回到哪个瞬间？</h3><div>${cards}</div></section>`)
  }
+ if(online&&failures.has(active)){
+  const problem=failures.get(active)
+  chat.insertAdjacentHTML('beforeend',online.errorHTML(esc(problem.message)))
+  chat.querySelector('[data-retry]').onclick=()=>fetchReplies(problem.job)
+ }
  const send=$('.send')
  send.disabled=!!loading
  send.innerHTML=loading?'回复中':icon('Send',18)+'发送'
@@ -930,6 +938,27 @@ function respond(id){
  if(active===id)draw(keep,true)
  if(queue.length)setTimeout(()=>{if(pending[id]===queue)respond(id)},980)
 }
+async function fetchReplies(job){
+ const {id,payload}=job
+ if(pending[id]?.length)return
+ failures.delete(id)
+ const sentinel=[{by:payload.replyTo[0]}]
+ const controller=new AbortController()
+ sentinel.controller=controller
+ pending[id]=sentinel
+ if(active===id)draw()
+ try{
+  const replies=await online.generate(payload,controller.signal)
+  if(pending[id]!==sentinel)return
+  pending[id]=replies.map(row=>({...row,t:now()}))
+  respond(id)
+ }catch(error){
+  if(pending[id]!==sentinel)return
+  delete pending[id]
+  failures.set(id,{job,message:error.message})
+  if(active===id)draw()
+ }
+}
 function ask(raw,typed=false){
  const text=raw.trim(),id=active
  if(!text){input.focus();toast('先写下你想问的话吧');return}
@@ -939,6 +968,19 @@ function ask(raw,typed=false){
  const cast=roster(id)
  const target=cast.find(x=>text.startsWith('@'+person(x).name))
  const prompt=target?text.slice(person(target).name.length+1).trim():text
+ if(online){
+  if(!prompt)return toast('写下想问的话吧')
+  if(!online.allow(cast,person))return
+  const topic=id==='duo'?past[0]?.text:''
+  const replyTo=target?[target]:cast
+  list.push({by:'me',text,t,divide:list.at(-1)?.t!==t})
+  const payload=online.pack({room:isSolo(id)?'solo':id,cast,replyTo,get:person,history:list,topic,stage,guide})
+  if(typed){input.value='';resetInput()}
+  pages[id]=id==='duo'&&/消息|迟到|忘记/.test(text)?0:(pages[id]||0)+1
+  suggestions();closePicker()
+  fetchReplies({id,payload})
+  return
+ }
  const seen=list.filter(m=>m.by!=='me').map(m=>m.text)
  const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen):Scripted.solo(Number(id),text,n,prev,seen)]
   :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
@@ -988,7 +1030,7 @@ function profileCard(id){
 function showMembers(){
  if(isSolo(active))return profileCard(active)
  const duo=paired(active)
- modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇由本地剧情模拟。':'三位 AI 分身会轮流回答。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
+ modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇也是模拟角色。':'三位 AI 分身会轮流回答。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
  const p=person(id)
  const label=id==='me'?'我':id==='partner'?'现任 · 模拟成员':duo?(id==='0'?'我的前任 · AI':'小宇的前任 · AI'):p.rel+' · '+p.trait
  const content=avatar(id)+'<span>'+esc(p.name)+'<small>'+esc(label)+'</small></span>'
@@ -1015,7 +1057,7 @@ function more(){
  modal('more',title(active),item('members','UsersRound',isSolo(active)?'分身资料':'聊天成员')+(isSolo(active)?item('memory','BookHeart','回忆时间线','',active):'')+item('history','History','聊天记录')+item('restart','RotateCcw','重置这段对话'))
 }
 function settings(){
- modal('settings','设置',item('stage','Heart',stage,'更改情感阶段和引导偏好')+item('create','UserRoundPlus','创建前任分身','从聊天记录或回忆开始')+item('restart','RotateCcw','重置当前对话','恢复开场消息')+'<p class="note inset">这是离线演示版。人物与预设故事均为虚构，回复由本地脚本模拟。输入的内容只在当前页面使用，刷新后清空。</p>')
+ modal('settings','设置',item('stage','Heart',stage,'更改情感阶段和引导偏好')+item('create','UserRoundPlus','创建前任分身','从聊天记录或回忆开始')+item('restart','RotateCcw','重置当前对话','恢复开场消息')+(online?'<p class="note inset">'+online.source+' '+online.setup+'</p>':'<p class="note inset">此页面使用本地脚本，刷新后清空。启动本机服务后可'+mobileLink+'。</p>'))
 }
 function route(action,value,el){
  const actions={
@@ -1041,7 +1083,7 @@ function route(action,value,el){
  }else openRoom(stage==='恋爱中'?'duo':'group')
  },
  restart:()=>modal('reset','重置这段对话？','<p class="note">将清空本次新增的消息，恢复「'+esc(title(active))+'」的开场内容。其他聊天会保留。</p>'+btn('reset','确认重置','确认重置','primary wide')),
- reset:()=>{delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
+ reset:()=>{pending[active]?.controller?.abort();failures.delete(active);delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
  create:()=>startCreation()
  }
  if(actions[action])actions[action]()
@@ -1107,7 +1149,7 @@ function creationForm(){
  ${btn('sample','用示例聊天记录体验',icon('Sparkles',15)+'用示例聊天记录体验','sample')}`
  const manual=`<label class="field">你们是怎么认识的？<input id="meet" value="${esc(f.meet)}" maxlength="48" placeholder="比如，在唱片店挑中了同一张专辑"></label>
  <label class="field">哪件事让你一直记得？<textarea id="story" maxlength="240" placeholder="写下那个场景，或对方说过的一句话…">${esc(f.story)}</textarea></label>`
- modal('creation','创建前任分身',`<p class="note">只在本页读取，不会上传。建议使用虚构或已脱敏的内容，刷新后清空。</p>
+ modal('creation','创建前任分身',`<p class="note">${online?online.source:"只在本页读取，不会上传。"}建议使用虚构或已脱敏的内容，刷新后清空。</p>
  <div class="tabs">${btn('method','导入聊天记录','导入聊天记录',using?'on':'','file')+btn('method','手动填写','手动填写',using?'':'on','manual')}</div>
  ${using?upload:manual}
  <label class="field">怎么称呼对方？<input id="nick" placeholder="昵称，最多 8 个字" value="${esc(f.name)}" maxlength="8"></label>

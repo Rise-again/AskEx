@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>问前任 · 连接 DeepSeek</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(145deg,#ffe3e6,#fff5ee 55%,#f4eaff);color:#35252c;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;padding:18px}
+main{width:min(100%,430px);padding:29px;border:1px solid #fff;border-radius:28px;background:#fffdfd;box-shadow:0 20px 64px #923b5119}
+h1{font-size:23px;margin:9px 0 4px}b,a{color:#e93f64}p{color:#806d76;font-size:14px;margin:8px 0 22px}
+input,button{font:inherit;display:block;width:100%;padding:12px 14px;border-radius:15px}input{background:white;margin:6px 0 12px;border:1px solid #ebd7dd;font-size:16px}button{border:0;background:linear-gradient(120deg,#ff7085,#fa3d6b);font-weight:600;color:white;cursor:pointer}
+button:disabled{opacity:.65}small{display:block;color:#8d7c84;margin-top:16px}a{text-decoration:none}#error{color:#bf2049;margin:8px 0;font-size:14px}#forget{background:#faecef;color:#a8405c;margin-top:10px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}nav{margin-top:18px;font-size:14px}#status{font-size:13px;color:#856d77}
+</style>
+<main>
+<header><b>♥ 问前任</b><span id="status"></span></header>
+<h1>连接 DeepSeek</h1>
+<p>发送时，会将当前聊天的近期消息、角色资料和相关回忆交给 DeepSeek 生成回复。请使用虚构或已获授权的内容。调用按你的 API 账户计费。</p>
+<form id="form" autocomplete="off">
+<label>DeepSeek API Key<input type="password" id="key" placeholder="sk-…" autocomplete="off" required spellcheck="false" autocapitalize="none"></label>
+<button id="submit">验证并进入</button>
+</form>
+<div role="alert" id="error"></div>
+<div id="connected" hidden>
+<nav><a href="/mobile/">手机端</a><a href="/desktop/">桌面端</a><a href="/compare">两版对比</a></nav>
+<button id="forget">断开连接</button>
+</div>
+<small>在此输入的密钥只保存在本机服务内存中。关闭网页不会清除密钥，断开连接或停止服务即可清除。<a target="_blank" rel="noopener noreferrer" href="https://platform.deepseek.com/api_keys">获取密钥 ↗</a></small>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const next=new URLSearchParams(location.search).get('next')
+async function request(path,data){
+ const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
+ const result=await r.json()
+ if(!r.ok)throw new Error(result.error)
+ return result
+}
+function state(s){
+ el('status').textContent=s.configured?(s.model||'已配置'):'尚未连接'
+ el('connected').hidden=!s.configured
+}
+request('status').then(state).catch(()=>el('error').textContent='请重启本机服务')
+el('forget').onclick=async()=>{await request('disconnect',{});state({configured:false});el('key').value=''}
+el('form').onsubmit=async e=>{
+ e.preventDefault()
+ const key=el('key').value.trim()
+ el('key').value=''
+ el('error').textContent=''
+ el('submit').disabled=true
+ el('submit').textContent='验证中…'
+ try{
+  await request('key',{key})
+  location.replace(['/','/mobile/','/desktop/','/compare','/问前任.html','/问前任-手机端.html'].includes(next)?next:'/mobile/')
+ }catch(e){
+  el('error').textContent=e instanceof TypeError?'本机服务没有响应，请重新启动':e.message
+  el('submit').disabled=false;el('submit').textContent='验证并进入'
+ }
+}
+</script></html>
