@@ -143,7 +143,7 @@ function startChat(room, who, first='',moment=null){
  const key=room==='duo'?'duo-'+chats.size:room+'-'+cast.join('-')
  if(!chats.has(key)){
   const messages=[],title=room==='solo'?P[who].name:room==='group'?'前任团聊':'情侣调解室'
-  if(room==='solo'&&!moment)messages.push({by:who,text:P[who].custom?'你写下的那段回忆，我看到了。想从哪里聊起？':['好久不见。这次别说“没事”啦，想聊什么？','以前每周五九点，我们都会打视频。今天想聊聊什么？','好久不见呀。那段海浪声，我还记得。你呢？'][who]})
+  if(room==='solo'&&!moment)messages.push({by:who,text:P[who].custom?['哟，今天怎么想起找我了','嗯，在呢。你说','好久不见呀，最近还好吗'][P[who].tone]:Scripted.starts[who]})
   chats.set(key,{room,key,title,cast,topic:room==='duo'?first:'',messages,queue:[],turn:0,prev:'',draft:'',target:'',time:time(),updated:Date.now()})
  }
  const chat=chats.get(key)
@@ -211,7 +211,9 @@ function send(value){
  if(!text)return $('#msg').focus()
  if(c.queue.length)return toast('等大家说完再继续吧')
  const list=c.target?[c.target]:c.cast
- c.queue=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev})}))
+ const seen=c.messages.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
+ const fullTrio=list.join(',')==='0,1,2'
+ c.queue=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev,seen,fullTrio})}))
  c.turn++;c.prev=text;c.updated=Date.now()
  c.messages.push({by:'me',text})
  c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
@@ -287,8 +289,8 @@ function preview(){
  if(!f.nick)return toast('填一下对方的昵称吧')
  if(Object.values(P).some(p=>p.name===f.nick))return toast('这个昵称已经在用了，请换一个')
  f.memories=f.method?[
- ...(f.met.trim()?[{title:'第一次相遇',photo:0,date:'初识',text:f.met.trim(),question:'你还记得第一次见面吗？',reply:'记得。那时候谁能想到，后来会有这么多事可以聊。'}]:[]),
- {title:'难忘的瞬间',photo:7,date:'往事',text:f.fragment.trim(),question:'那一刻，你也记得吗？',reply:'你把这一刻写下来了呀。那天有没有什么话，是你现在还想说的？'}]:f.moments
+ ...(f.met.trim()?[{title:'第一次相遇',photo:0,date:'初识',text:f.met.trim(),question:'你还记得第一次见面吗？',reply:'记得啊。那时候我哪想得到咱俩后来能谈上'}]:[]),
+ {title:'难忘的瞬间',photo:7,date:'往事',text:f.fragment.trim(),question:'那一刻，你也记得吗？',reply:'嗯。原来你也记得，我还以为就我呢'}]:f.moments
  showSheet('preview','设置分身',`<p class="intro">为${esc(f.nick)}选择形象和说话方式。</p><div class="appearance">${['蓝色','绿色','粉色'].map((n,i)=>B('look',n,`<span class="av a${3+i}"></span>`,f.look===i?'on':'',i)).join('')}</div>${toggleSet('tone',['直球派','理性派','温柔派'],f.tone)}
  <b>回忆预览</b><p class="excerpt">${esc(f.memories[0].text)}</p>
  <div class="row">${B('edit','上一步',I('ArrowLeft',17)+'上一步','link')+B('finish','生成分身',I('Sparkles',19)+'生成分身','primary grow')}</div>`)

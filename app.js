@@ -31,7 +31,7 @@ const scripts={
 }
 const question='你们说，跟我谈恋爱最累的地方是什么？'
 const conflict='小宇，你每次隔好几个小时才回消息，我真的很难受。'
-const starts=['这次别跟我说“没事”了。想从哪件事聊起？','好久不见。以前每到周五九点，我们就会打视频。今天想聊点什么？','好久不见呀。那段海浪声，我还记得。你呢？']
+const starts=Scripted.starts
 function seed(id){
  const q=id==='group'?question:conflict
  const t=new Date(Date.now()-4*60000).toTimeString().slice(0,5)
@@ -142,7 +142,10 @@ function ask(raw,typed=false){
  const cast=roster(id)
  const target=cast.find(x=>text.startsWith('@'+person(x).name))
  const prompt=target?text.slice(person(target).name.length+1).trim():text
- const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n):Scripted.solo(Number(id),text,n,prev)]:Scripted[id](prompt,n,prev)
+ const seen=list.filter(m=>m.by!=='me').map(m=>m.text)
+ const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen):Scripted.solo(Number(id),text,n,prev,seen)]
+  :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
+  :Scripted.group(prompt,n,prev,seen,!target)
  if(isSolo(id)&&list.at(-1)?.memory!==undefined&&!person(id).custom){
    replies[0]=memoryLines[id][list.at(-1).memory]
  }
@@ -360,26 +363,15 @@ function creationAction(action,value){
  case 'art':case 'tone':f[action]=Number(value);creationPreview();break
  case 'back':creationForm();break
  case 'finish':{
- const fragment=f.memories[0][2].slice(0,46)
- const opening=['那我就直说啦。','我们从这段回忆开始吧。','好久不见呀。'][f.tone]+(f.kind==='file'?'那句「'+fragment+'」你还留着呀。':'你写下的「'+fragment+'」，我看到了。')+'今天想聊什么？'
+ const opening=['哟，今天怎么想起找我了','嗯，在呢。你说','好久不见呀，最近还好吗'][f.tone]
  const id=preset.push({name:f.name,art:f.art,trait:styles[f.tone],tone:f.tone,rel:f.kind==='file'?f.platform+'记录':'手写回忆',custom:true,memories:f.memories,opening})-1
  creation=null;openRoom(String(id));$('.nav-inner').scrollTop=$('.nav-inner').scrollHeight;toast('分身已生成，可以开始聊了');break
  }
  }
 }
-function customReply(p,text,turn){
- const i=p.tone
- if(/记得|回忆|见面|句话|当时/.test(text)){
+function customReply(p,text,turn,seen){
  const prev=messages().at(-1).text
- const m=p.memories.find(m=>prev.includes(m[1]))||p.memories[(turn+1)%p.memories.length]
- return ['说真的，','我想了想，','嗯，'][i]+'「'+m[2].slice(0,55)+'」这段，'+['你一直没说出口的那句话是什么？','现在回头看，你最想改变哪个细节？','你现在想起来是什么心情呀？'][i]
- }
- if(/告别|再见|走出来|放下/.test(text))return ['别再为最后一句话纠结啦。好好吃饭，照顾好自己。','谢谢你认真说了再见。今晚把这段聊天留在这里，明天做件一直想做的事吧。','能陪你走过一段，我很开心。以后也要好好照顾自己呀。'][i]
- if(/改|做|学到/.test(text))return ['下回想见面就说想见面，别用“随便”试探对方。','下次聊起分歧，先说发生了什么，再说你希望对方做什么。','记住那些被好好对待的瞬间。以后，你也可以主动说出自己的需要。'][i]
- return [['还想念就承认吧，没什么丢人的。你最想念什么？','我们先分清楚，你想念的是当时的陪伴，还是那时的自己？','我在听呀。你可以慢慢说，哪一刻最让你舍不得？'],['不如直接讲，那天你最想听到什么？','可以试着把当时的感受用一句话讲出来吗？','如果再回到那一天，你想对那时的自己说什么？'],['那你现在最想替自己争取什么？','我们从最近的一次经历聊起，怎么样？','现在的你，有没有比那时多懂自己一点？']][turn%3][i]
+ const m=p.memories.find(m=>prev.includes(m[1]))||p.memories[turn%p.memories.length]
+ return Scripted.custom(p.tone,text,turn,m[2],seen)
 }
-const memoryLines=[
- ['当然。你为了谢我，请我喝奶茶。那家店离食堂三十米，你带我绕了两圈才走到。','你说顺路的时候我差点笑出来，你宿舍明明在反方向。其实那天我很开心，偏偏没好意思告诉你。','我大概会先把行李箱放下。哪怕最后还是要走，也想听你把那句话说完。'],
- ['记得。车票夹在菜单里忘拿了，我们俩跑回去找，面馆老板还以为你没吃饱。','周五九点，我这边也在下雨。那天聊了四十分钟，一半时间都在听雨。那样的陪伴，你现在还需要吗？','最后几次通话，我们连“最近忙”都说得一模一样。如果那时候我多问一句，你会怎么回答？'],
- ['你把两个橘子都剥好了，让我先尝甜的那一个。那一刻我想，以后每年春天都想跟你出来野餐。','记得呀。那天你录了一分钟的海浪，最后两秒是我们一起笑的声音。你最想留住的是哪一刻？','那就再认真说一次吧。谢谢你陪我走过那段路。这次绿灯亮起来，就好好往前走吧。']
-]
+const memoryLines=Scripted.memories
