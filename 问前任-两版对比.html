@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>问前任 · 两版对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;background:radial-gradient(circle at 0 0,#fff8ea,transparent 70%),linear-gradient(120deg,#fff1f3,#f7eef3);color:#302530;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+main{position:absolute;width:848px;height:903px;left:50%;top:50%;display:flex;gap:52px;transform:translate(-50%,-50%) scale(var(--s,0.8))}
+section{width:398px}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 6px 13px}
+h2{font-size:19px;letter-spacing:.15px;margin:0;line-height:38px}
+a{font-size:14px;text-decoration:none;color:#876973;padding:6px 10px;border:1px solid #fff;border-radius:21px;background:#fff8;display:inline-flex;align-items:center;gap:4px}
+a:hover{color:#ed4770;background:white}
+iframe{display:block;width:398px;height:852px;border:4px solid #352c33;border-radius:33px;background:white;box-shadow:0 15px 45px #632c3a22}
+nav{display:none}
+@media(max-width:700px) or (max-height:540px){
+ body{display:flex;flex-direction:column}
+ nav{display:flex;justify-content:center;gap:4px;padding:6px 12px;background:white;border-bottom:1px solid #f0e2e5}
+ button{font:inherit;background:white;color:inherit;border:0;border-radius:16px;padding:7px 15px}
+ button.on{background:#ffeaf1;color:#e82c59;font-weight:600}
+ main,section,iframe{position:static;transform:none;width:100%;height:100%;border:0;box-shadow:none;border-radius:0}
+ main{flex:1;min-height:0}
+ header,section:not(.on){display:none}
+}
+</style></head>
+<body>
+<nav><button class="on">第一版</button><button>第二版 · 手机 App</button></nav>
+<main>
+<section class="on"><header><h2>第一版 · 聊天首页</h2><a href="问前任.html" target="_blank" rel="noopener">单独打开 ↗</a></header><iframe title="第一版" src="问前任.html"></iframe></section>
+<section><header><h2>第二版 · 手机 App</h2><a href="问前任-手机端.html" target="_blank" rel="noopener">单独打开 ↗</a></header><iframe title="第二版" src="问前任-手机端.html"></iframe></section>
+</main>
+<script>
+function resize(){document.documentElement.style.setProperty('--s',Math.min(1.15,(innerWidth-48)/848,(innerHeight-34)/903))}
+resize()
+window.addEventListener('resize',resize)
+const buttons=document.querySelectorAll('button'),sections=document.querySelectorAll('section')
+buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach((j,k)=>{j.classList.toggle('on',i===k);sections[k].classList.toggle('on',i===k)})})
+</script>
+</body>
+</html>

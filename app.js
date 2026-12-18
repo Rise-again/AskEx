@@ -1,0 +1,385 @@
+'use strict'
+const $ = s=>document.querySelector(s)
+const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const icon = (name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
+const btn=(action,title,content,cls='plain',arg='')=>`<button type="button" class="${cls}" data-act="${action}" data-id="${esc(arg)}" title="${esc(title)}" aria-label="${esc(title)}">${content}</button>`
+const chat=$('#messages'),stream=$('#stream'),input=$('#input'),dialog=$('#dialog'),picker=$('.picker')
+const preset=[
+ {name:'林夏',rel:'大学初恋',trait:'毒舌派',art:0,
+ memories:[['2020.09','第一次见面','开学第一天，你把学生证落在食堂，我追了半个校园才还给你。','还记得我们第一次见面吗？'],['2021.06','图书馆的雨夜','你带了两把伞来接我，明明绕了半个学校，非说是顺路。','你还记得图书馆那场雨吗？'],['2023.06','毕业那天','我们都在等对方先说别走。车门关上之前，谁也没开口。','如果当时有人先开口呢？']]},
+ {name:'阿哲',rel:'异地恋',trait:'理性派',art:1,
+ memories:[['2023.10','第一张车票','第一次坐四个小时的车见你，见面却只来得及吃一碗面。','你还记得我们第一次见面吗？'],['2024.01','周五晚九点','你把手机靠在水杯上，我们就这么隔着屏幕看了一场雨。','想聊聊那段周五视频的日子。'],['2024.08','五分钟的电话','每天一小时的通话渐渐缩成五分钟。我们都说最近忙。','我们是怎么走散的？']]},
+ {name:'小满',rel:'上一任',trait:'温柔派',art:2,
+ memories:[['2025.03','第一次心动','去公园野餐，你带了两只橘子，说那是口袋里的小太阳。','当时为什么喜欢我？'],['2025.09','海边的日落','错过了夕阳，你把一只橘子举到我眼前。海浪声里有我们的笑。','你记得海边的日落吗？'],['2026.04','最后一次散步','送你走到路口，红灯变了三次，我们终于说了再见。','我想好好告别。']]}
+]
+const people={me:{name:'小鱼',art:'me'},partner:{name:'小宇',trait:'我的现任',art:'partner'},che:{name:'阿澈',trait:'小宇的前任',art:3}}
+const members=['0','1','2']
+const pair=['partner','0','che']
+const rooms={group:'前任团聊',duo:'情侣调解室'}
+const person=id=>people[id]||preset[Number(id)]
+const avatar=(id,online=false)=>`<span class="av ${['me','partner'].includes(id)?id:'a'+person(id).art} ${online?'online':''}" aria-hidden="true"></span>`
+const paired=id=>id==='duo'
+const isSolo=id=>!(id in rooms)
+const title=id=>rooms[id]||person(id).name
+const roster=id=>id==='group'?members:paired(id)?pair:[id]
+const scripts={
+ group:['我有那么难懂吗？','我适合什么样的人？','那我该怎么改？','我总说没事，你们真的信吗？','吵架后谁该先低头？','你们还记得我什么？','还想联系前任怎么办？','分手后还能做朋友吗？','我是不是太缺安全感了？'],
+ duo:['我们能不能定个约定？','约会又迟到了','忘记了纪念日','消息总是隔很久才回','我还是有点委屈','好，就这么说定了'],
+ solo:['你还记得我什么？','我们为什么会分开？','我想好好告别','当时为什么喜欢我？','那时我该怎么做？','你最近好吗？'],
+ healing:['我还是很想你','还想联系前任怎么办？','我想好好告别','我想走出来','我能学到什么？','分手后还能做朋友吗？'],
+ custom:['你还记得那天吗？','那时我该怎么做？','我想好好告别','你怎么理解那句话？','我依然很想你','我能学到什么？']
+}
+const question='你们说，跟我谈恋爱最累的地方是什么？'
+const conflict='小宇，你每次隔好几个小时才回消息，我真的很难受。'
+const starts=['这次别跟我说“没事”了。想从哪件事聊起？','好久不见。以前每到周五九点，我们就会打视频。今天想聊点什么？','好久不见呀。那段海浪声，我还记得。你呢？']
+function seed(id){
+ const q=id==='group'?question:conflict
+ const t=new Date(Date.now()-4*60000).toTimeString().slice(0,5)
+ if(isSolo(id))return [{by:id,text:starts[id]||person(id).opening,t}]
+ return [{by:'me',text:q,t},...Scripted[id](q,0,'').map((text,i)=>({by:roster(id)[i],text,t}))]
+}
+let active='group', stage='单身中', guide=false, currentModal='', toastTimer
+const chats={}, drafts={}, pages={}, pending={}
+function messages(id=active){return chats[id]??=seed(id)}
+function toast(s){
+ const t=dialog.open?$('#d-note'):$('#toast')
+ t.textContent=s;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2400)
+}
+const now=()=>new Date().toTimeString().slice(0,5)
+function nav(){
+ const pos=$('.nav-inner')?.scrollTop||0
+ $('#nav').innerHTML=`<div class="brand"><img src="logo.svg" alt="">问前任${btn('hide-nav','收起菜单',icon('X'),'plain mobile')}</div>
+ <div class="nav-inner"><h3 class="nav-label">聊天室</h3>
+ ${Object.entries(rooms).map(([id,name])=>btn('room',name,icon(id==='group'?'MessagesSquare':'HeartHandshake',23)+name,`room ${active===id?'active':''}`,id)).join('')}
+ <div class="rule"></div><h3 class="nav-label">我的前任 <span>${preset.length}</span></h3>
+ ${preset.map((p,i)=>btn('room','和'+p.name+'单聊',avatar(String(i),true)+`<span class="who"><b>${esc(p.name)}</b><small>${esc(p.rel)}</small></span>`,`person ${active===String(i)?'active':''}`,i)).join('')}
+ ${btn('create','创建前任分身',icon('Plus',18)+'创建前任分身','add')}</div>
+ <div class="profile">${btn('stage','情感阶段',avatar('me')+`<span class="who"><b>小鱼</b><small>${stage} ${icon('ChevronDown',13)}</small></span>`,'')+btn('settings','设置',icon('Settings',21))}</div>`
+ $('.nav-inner').scrollTop=pos
+}
+const doodles=`<svg class="doodles" viewBox="0 0 536 134" fill="none" aria-hidden="true">
+<g stroke-linecap="round" stroke-linejoin="round">
+ <path d="M61 54C52 44 32 42 34 30C35 23 44 23 51 31C52 21 63 18 66 27C69 35 63 44 61 54Z" stroke="#ff8493" stroke-width="3.8" transform="rotate(-9 45 30)"/>
+ <path d="M124 8l-3 10m-11-11 3 10m-17-3 9 8" stroke="#fff" stroke-width="4"/>
+ <path d="M448 17l2 11m13-13-5 12m18-3-10 8" stroke="#fd8e86" stroke-width="4.2"/>
+ <path d="M9 93q18 0 18-18 0 18 18 18-18 0-18 18 0-18-18-18ZM481 61q20 0 20-19 0 19 20 19-20 0-20 20 0-20-20-20Z" fill="#fff" stroke="#fff" stroke-width="2.5"/>
+ <path d="M484 100q11 0 11-12 0 12 11 12-11 0-11 11 0-11-11-11Z" fill="#ffad58" stroke="#ffad58" stroke-width="2"/>
+</g></svg>`
+function head(){
+ const id=active,single=isSolo(id),group=id==='group',p=person(id)
+ const sub=group?'3 位 AI 前任在线':single?`AI 分身 · ${esc(p.trait)}`:'4 人群聊 · 双方前任参与'
+ const art=group?`<div class="art">${doodles}<div class="trio"></div></div>`:`<div class="cast ${single?'':'pairs'}">${(single?[id]:['0','me','partner','che']).map(x=>avatar(x)).join('')}</div>`
+ const name=esc(title(id))
+ document.title='问前任 · '+title(id)
+ $('#head').className=group?'':single?'solo':'pair'
+ $('#head').style.setProperty('--tone',['#ffdfdf','#ffeec4','#ede1ff'][p?.art%3]||'#fff1ee')
+ $('#head').innerHTML=`<div class="head-inner">${btn('nav','打开菜单',icon('Menu',22),'mobile plain')}<div class="head-title"><h1>${name}${group?'<svg class="accents" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M7 4l-1 9M21 7l-7 10M28 21l-9 2"/></svg>':''}</h1>
+ ${btn('members','查看成员',`<span class="dot"></span>${sub}${icon('ChevronRight',14)}`,'sub')}</div>${art}
+ <div class="header-actions">${single?btn('memory','回忆时间线',icon('BookHeart',19)+'<span>回忆时间线</span>','timeline-btn',id):''}
+ ${btn('history','聊天记录',icon('History',21),'round')+btn('more','更多选项',icon('Ellipsis',22),'round')}</div></div>`
+ input.placeholder=group?'有什么想问前任们的？':single?`和${p.name}说说心里话…`:'说说你们遇到的矛盾…'
+ $('[data-act=mention]').hidden=single
+}
+function suggestions(){
+ const id=active
+ const list=scripts[isSolo(id)?(person(id).custom?'custom':guide?'healing':'solo'):id]
+ const offset=(pages[id]||0)*3%list.length
+ $('#suggest').innerHTML=list.slice(offset,offset+3).map((q,i)=>btn('ask',q,icon(['MessageCircleHeart','Sparkles','Lightbulb'][i],17)+esc(q),'chip',q)).join('')+btn('shuffle','换一换',icon('RefreshCw',15)+'换一换','reload')
+}
+function renderMessage({by,text,loading},i,animate=false){
+ const own=by==='me',p=person(by)
+ const trait=active==='duo'&&by==='0'?'我的前任':p.trait
+ const content=loading?'<span class="typing" aria-label="正在输入"><i></i><i></i><i></i></span>':esc(text)
+ return `<article class="msg ${own?'mine':''} ${animate?'new':''}" data-index="${i}">${own?avatar(by):btn('person',p.name,avatar(by),'sender',by)}
+ <div class="msg-info">${own?'':`<div class="meta"><b>${esc(p.name)}</b><span class="tag t${p.art==='partner'?4:p.art%4}">${esc(trait)}</span></div>`}<div class="bubble">${content}</div></div></article>`
+}
+function draw(scroll=true,animate=false){
+ const list=messages()
+ const loading=pending[active]?.[0]
+ const len=list.length
+ chat.innerHTML=list.map((m,i)=>(!i||m.divide?`<time class="time">今天　${esc(m.t)}</time>`:'')+renderMessage(m,i,animate&&i===len-1)).join('')+(loading?renderMessage({by:loading.by,loading:true},len):'')
+ if(isSolo(active)&&len===1){
+   const p=person(active)
+   const signs=[['Coffee','CloudRain','Heart'],['MapPin','Moon','Clock3'],['Flower2','Waves','Sun']][Number(active)]||['MessageCircleHeart','BookHeart','Heart']
+   const cards=p.memories.map(([date,label,desc],i)=>btn('revisit','聊聊'+label,`<span>${icon(signs[i],21)}${esc(date)}</span><b>${esc(label)}</b><small>${esc(desc)}</small><em>聊聊这一刻 ${icon('ArrowRight',14)}</em>`,'flash',active+'-'+i)).join('')
+   chat.insertAdjacentHTML('beforeend',`<section class="recollections"><h3>${icon('History',17)}想回到哪个瞬间？</h3><div>${cards}</div></section>`)
+ }
+ const send=$('.send')
+ send.disabled=!!loading
+ send.innerHTML=loading?'回复中':icon('Send',18)+'发送'
+ if(scroll)bottom()
+ updateLatest()
+}
+function bottom(){stream.scrollTop=stream.scrollHeight}
+function updateLatest(){$('.latest').hidden=stream.scrollHeight-stream.scrollTop-stream.clientHeight<72}
+function resetInput(){
+ input.style.height=''
+ if(input.scrollHeight>input.clientHeight+1)input.style.height=input.scrollHeight+'px'
+}
+function openRoom(id){
+ drafts[active]=input.value;active=String(id)
+ hideNav();closeModal();closePicker();nav();head();suggestions()
+ input.value=drafts[active]||'';resetInput()
+ draw(false)
+ stream.scrollTop=messages().length>seed(active).length?stream.scrollHeight:0
+ updateLatest()
+}
+function respond(id){
+ const queue=pending[id]
+ if(!queue?.length)return
+ const keep=stream.scrollHeight-stream.scrollTop-stream.clientHeight<92
+ const m=queue.shift()
+ messages(id).push(m)
+ if(active===id)draw(keep,true)
+ if(queue.length)setTimeout(()=>{if(pending[id]===queue)respond(id)},980)
+}
+function ask(raw,typed=false){
+ const text=raw.trim(),id=active
+ if(!text){input.focus();toast('先写下你想问的话吧');return}
+ if(pending[id]?.length){toast('等大家说完再继续吧');return}
+ const list=messages(),past=list.filter(m=>m.by==='me'),n=past.length,prev=past.at(-1)?.text||''
+ const t=now()
+ const cast=roster(id)
+ const target=cast.find(x=>text.startsWith('@'+person(x).name))
+ const prompt=target?text.slice(person(target).name.length+1).trim():text
+ const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n):Scripted.solo(Number(id),text,n,prev)]:Scripted[id](prompt,n,prev)
+ if(isSolo(id)&&list.at(-1)?.memory!==undefined&&!person(id).custom){
+   replies[0]=memoryLines[id][list.at(-1).memory]
+ }
+ const queue=cast.map((by,i)=>({by,text:replies[i],t})).filter(m=>!target||m.by===target)
+ list.push({by:'me',text,t,divide:list.at(-1)?.t!==t})
+ if(typed){input.value='';resetInput()}
+ if(id==='duo'&&/消息|迟到|忘记/.test(text))pages[id]=0
+ else pages[id]=(pages[id]||0)+1
+ suggestions();closePicker()
+ pending[id]=queue
+ draw(true,true)
+ setTimeout(()=>{if(pending[id]===queue)respond(id)},700)
+}
+function closePicker(){
+ picker.hidden=true
+ document.querySelectorAll('.tools .on').forEach(el=>el.classList.remove('on'))
+}
+function togglePicker(type){
+ const was=picker.dataset.type===type&&!picker.hidden
+ closePicker()
+ if(was)return
+ picker.hidden=false;picker.dataset.type=type
+ $('[data-act='+type+']').classList.add('on')
+ picker.innerHTML=type==='emoji'?'<div class="emoji-grid">'+[...'😂🥲😅🙃🥹😭😏🤔😤🤨😳😢😎🥺🫠😌🤗😍👍👏🫶💔💗🌻'].map(e=>btn('insert',e,e,'',e)).join('')+'</div>':roster(active).map(id=>btn('target','只问'+person(id).name,avatar(id)+esc(person(id).name),'menu-item',id)).join('')
+}
+function hideNav(){$('#app').classList.remove('expanded')}
+function closeModal(){if(dialog.open)dialog.close();currentModal=''}
+function modal(name,heading,body){
+ closePicker();currentModal=name
+ dialog.innerHTML=`<div class="modal-head"><h2 id="d-title">${esc(heading)}</h2>${btn('close','关闭',icon('X'))}</div><div class="modal-body">${body}<p id="d-note" role="status" hidden></p></div>`
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+}
+function item(action,ic,label,caption='',value='',cls=''){
+ return btn(action,label,icon(ic,21)+`<span>${esc(label)}${caption?'<small>'+esc(caption)+'</small>':''}</span>`+icon('ChevronRight',16),'menu-item '+cls,value)
+}
+function profileCard(id){
+ const p=person(id), built=members.includes(id)||p.custom
+ modal('person',p.name,`<div class="card-top">${avatar(id)}<b>${esc(p.rel||p.trait)} · ${id==='partner'?'模拟成员':'AI 分身'}</b><p>${esc(built?p.memories[1]?.[2]||p.memories[0][2]:id==='che'?'小宇的前任分身，帮小宇说出一直没说出口的话。':'你在调解室的模拟伴侣。')}</p></div>
+ ${built?item('room','MessageCircleHeart','单独聊聊','',id)+item('memory','BookHeart','回忆时间线','',id):''}
+ ${!isSolo(active)&&roster(active).includes(id)?item('target','AtSign','只问'+p.name,'',id):''}`)
+}
+function showMembers(){
+ if(isSolo(active))return profileCard(active)
+ const duo=paired(active)
+ modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇由本地剧情模拟。':'三位 AI 分身会轮流回答。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
+ const p=person(id)
+ const label=id==='me'?'我':id==='partner'?'现任 · 模拟成员':duo?(id==='0'?'我的前任 · AI':'小宇的前任 · AI'):p.rel+' · '+p.trait
+ const content=avatar(id)+'<span>'+esc(p.name)+'<small>'+esc(label)+'</small></span>'
+ return id==='me'?'<div class="menu-item">'+content+'</div>':btn('person',p.name,content+icon('ChevronRight',16),'menu-item',id)
+ }).join('')}`)
+}
+function showHistory(){
+ modal('history','聊天记录',`<label class="search">${icon('Search',18)}<input id="search" placeholder="搜索当前聊天" autocomplete="off" maxlength="80"></label><div id="records"></div>`)
+ const list=messages()
+ function filter(){
+ const q=$('#search').value.trim().toLowerCase()
+ $('#records').innerHTML=list.map(({by,text,t},i)=>[person(by).name,text].join(' ').toLowerCase().includes(q)?btn('locate','前往消息',avatar(by)+`<span>${esc(person(by).name)}<small>${esc(text)}</small></span><time>${esc(t)}</time>`,'menu-item record',i):'').reverse().join('')||'<p class="note">没有找到相关消息</p>'
+ }
+ filter();$('#search').addEventListener('input',filter)
+}
+function showMemory(id){
+ const p=person(id)
+ modal('memory','和'+p.name+'的回忆',`<p class="note">选择一个时间点，从当时没说完的话聊起。</p><div class="moments">${p.memories.map(([date,label,desc],i)=>btn('revisit','回到'+label,`<small>${esc(date)}</small><b>${esc(label)}</b><p>${esc(desc)}</p><em>聊聊这一刻 ${icon('ArrowRight',15)}</em>`,'moment',id+'-'+i)).join('')}</div>`)
+}
+function showStage(){
+ modal('stage','你现在处于哪个阶段？',`<p class="note">选一个适合此刻的聊天起点，之后可以随时换。</p>${[['刚分手','找一位分身，回到一段回忆','HeartCrack'],['单身中','问问前任团，梳理相处习惯','MessageCircleHeart'],['恋爱中','和伴侣一起进入四人调解室','HeartHandshake']].map(([label,desc,ic])=>item('select-stage',ic,label,desc,label,stage===label?'chosen':'')).join('')}<label class="switch">陪我慢慢走出来<input type="checkbox" id="guide" ${guide?'checked':''}></label><p class="minor">开启后，单聊会优先推荐放下与告别的话题。</p>`)
+}
+function more(){
+ modal('more',title(active),item('members','UsersRound',isSolo(active)?'分身资料':'聊天成员')+(isSolo(active)?item('memory','BookHeart','回忆时间线','',active):'')+item('history','History','聊天记录')+item('restart','RotateCcw','重置这段对话'))
+}
+function settings(){
+ modal('settings','设置',item('stage','Heart',stage,'更改情感阶段和引导偏好')+item('create','UserRoundPlus','创建前任分身','从聊天记录或回忆开始')+item('restart','RotateCcw','重置当前对话','恢复开场消息')+'<p class="note inset">这是离线演示版。人物与预设故事均为虚构，回复由本地脚本模拟。输入的内容只在当前页面使用，刷新后清空。</p>')
+}
+function route(action,value,el){
+ const actions={
+ nav:()=>$('#app').classList.add('expanded'),'hide-nav':hideNav,room:()=>openRoom(value),close:closeModal,members:showMembers,person:()=>profileCard(value),settings,more,history:showHistory,memory:()=>showMemory(value),stage:showStage,
+ latest:bottom,shuffle:()=>{pages[active]=(pages[active]||0)+1;suggestions();$('#suggest').scrollLeft=0},
+ ask:()=>ask(value),send:()=>ask(input.value,true),emoji:()=>togglePicker('emoji'),mention:()=>togglePicker('mention'),
+ insert:()=>{input.setRangeText(value,input.selectionStart,input.selectionEnd,'end');input.focus();resetInput()},
+ target:()=>{closeModal();closePicker();input.value='@'+person(value).name+' '+input.value.replace(/^@\S+\s+/,'');input.focus();resetInput()},
+ locate:()=>{closeModal();const msg=$('[data-index="'+value+'"]');msg.scrollIntoView({block:'center'});msg.querySelector('.bubble').animate([{outline:'3px solid #ff9eb9'},{outline:'3px solid transparent'}],1300)},
+ revisit:()=>{
+ const [id,i]=value.split('-')
+ if(pending[id]?.length)return toast('等这句话说完再回去吧')
+ openRoom(id)
+ const [date,label,desc,q]=person(id).memories[i]
+ messages().push({by:id,text:date+' · '+label+'\n'+desc,t:now(),divide:true,memory:i})
+ ask(q)
+ },
+ 'select-stage':()=>{
+ stage=value;guide=$('#guide').checked;hideNav()
+ if(stage==='刚分手'){
+ nav();suggestions()
+ modal('choose','想和谁聊一聊？',preset.map((p,i)=>btn('memory',p.name,avatar(String(i))+`<span>${esc(p.name)}<small>${esc(p.rel)}</small></span>`+icon('ChevronRight',18),'menu-item',i)).join('')+item('create','Plus','创建前任分身'))
+ }else openRoom(stage==='恋爱中'?'duo':'group')
+ },
+ restart:()=>modal('reset','重置这段对话？','<p class="note">将清空本次新增的消息，恢复「'+esc(title(active))+'」的开场内容。其他聊天会保留。</p>'+btn('reset','确认重置','确认重置','primary wide')),
+ reset:()=>{delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
+ create:()=>startCreation()
+ }
+ if(actions[action])actions[action]()
+ else creationAction(action,value,el)
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-act]')
+ if(!e.target.closest('.picker,.tools'))closePicker()
+ if(button)route(button.dataset.act,button.dataset.id,button)
+})
+dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open){hideNav();closePicker()}})
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ask(input.value,true)}})
+input.addEventListener('input',()=>{resetInput();if(input.value==='@'&&!isSolo(active)&&picker.hidden)togglePicker('mention');if(!input.value)closePicker()})
+document.addEventListener('change',e=>{if(e.target.id==='guide'){guide=e.target.checked;suggestions()}})
+stream.addEventListener('scroll',updateLatest)
+window.addEventListener('resize',updateLatest)
+$('.latest').innerHTML=icon('ArrowDown',18)
+$('[data-act=emoji]').innerHTML=icon('Smile',23)
+$('[data-act=mention]').innerHTML=icon('AtSign',22)
+openRoom('group')
+// Local, in-memory character setup. Only a few short excerpts are retained.
+const sample=`2024-05-11 19:20 我：楼下的唱片店还开着吗？
+2024-05-11 19:21 南风：开着。我买了你说的那张蓝色封面的唱片。
+2024-08-28 22:16 我：你今天怎么这么晚才到家？
+2024-08-28 22:19 南风：末班车上睡过站了。醒来第一件事就是想给你打电话。
+2025-02-02 17:41 我：搬家翻到了那张唱片。
+2025-02-02 17:48 南风：留着吧。那段日子很开心，真的。`
+let creation
+function startCreation(){
+ creation={kind:'file',name:'',art:3+preset.length%3,tone:2,story:'',source:'',lines:[],platform:'微信'}
+ creationForm()
+}
+function parseLog(raw){
+ const rows=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ const records=[]
+ let date='',speaker=''
+ for(const row of rows){
+ const prefix=row.match(/^\[?(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})?\s*(?:\d{1,2}:\d{2}(?::\d{2})?)?\]?\s*/)
+ let line=row.slice(prefix[0].length)
+ if(prefix[1])date=prefix[1]
+ const split=line.match(/^([^:：]{1,18})[:：]\s*(.+)$/)
+ if(split) {speaker=split[1].trim();line=split[2]}
+ else if(prefix[0]&&line&&line.length<=12){speaker=line;continue}
+ if(!line||/^(我|小鱼|本人|me|自己)$/i.test(speaker))continue
+ records.push({date,speaker,text:line.slice(0,124)})
+ }
+ return records
+}
+function loadRecords(raw,file){
+ const f=creation, all=parseLog(raw)
+ if(!all.length||raw.includes('\0')||raw.includes('�')){toast('请使用 UTF-8 文本，至少包含一条对方发来的消息');return}
+ f.source=file;f.lines=all
+ const speaker=all.find(v=>v.speaker)?.speaker||''
+ if(!f.name||f.auto===f.name){f.name=speaker.slice(0,8);f.auto=f.name}
+ creationForm()
+}
+function creationForm(){
+ const f=creation,using=f.kind==='file'
+ const upload=`<label class="field">聊天来源<select id="source">${['微信','QQ','短信'].map(v=>`<option ${v===f.platform?'selected':''}>${v}</option>`).join('')}</select></label>
+ <input hidden type="file" id="upload" accept=".txt,text/plain">
+ ${btn('pick','选择聊天记录文件',icon(f.source?'FileText':'Upload',26)+`<b>${esc(f.source)||'点击选择或拖入聊天记录'}</b><small>${f.source?'已读到 '+f.lines.length+' 条对方消息 · 点击更换':'UTF-8 编码的 TXT 文本，最大 5 MB'}</small>`,'drop')}
+ ${btn('sample','用示例聊天记录体验',icon('Sparkles',15)+'用示例聊天记录体验','sample')}`
+ const manual=`<label class="field">你们是怎么认识的？<input id="meet" value="${esc(f.meet)}" maxlength="48" placeholder="比如，在唱片店挑中了同一张专辑"></label>
+ <label class="field">哪件事让你一直记得？<textarea id="story" maxlength="240" placeholder="写下那个场景，或对方说过的一句话…">${esc(f.story)}</textarea></label>`
+ modal('creation','创建前任分身',`<p class="note">只在本页读取，不会上传。建议使用虚构或已脱敏的内容，刷新后清空。</p>
+ <div class="tabs">${btn('method','导入聊天记录','导入聊天记录',using?'on':'','file')+btn('method','手动填写','手动填写',using?'':'on','manual')}</div>
+ ${using?upload:manual}
+ <label class="field">怎么称呼对方？<input id="nick" placeholder="昵称，最多 8 个字" value="${esc(f.name)}" maxlength="8"></label>
+ ${using?'<p class="minor">每行一条，如「南风：到家跟我说一声」。仅支持已导出的文字，不会连接社交账号。</p>':''}
+ ${btn('next','下一步','下一步'+icon('ArrowRight',18),'primary wide')}`)
+ for(const [id,key] of [['nick','name'],['story','story'],['meet','meet'],['source','platform']]){
+ const field=$('#'+id);if(field)field.oninput=()=>f[key]=field.value
+ }
+ if(!using)return
+ async function readFile(file){
+ if(!file)return
+ if(file.size>5*1024*1024||!file.name.toLowerCase().endsWith('.txt'))return toast('请选择 5 MB 以内的 TXT 文件')
+ try{
+ const raw=await file.text()
+ if(creation===f&&currentModal==='creation'&&dialog.open&&f.kind==='file')loadRecords(raw,file.name)
+ }catch{toast('没有读到文件，可以换一个文本或用示例体验')}
+ }
+ $('#upload').onchange=e=>readFile(e.target.files[0])
+ const drop=$('.drop')
+ drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')}
+ drop.ondragleave=()=>drop.classList.remove('drag')
+ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');readFile(e.dataTransfer.files[0])}
+}
+const styles=['直球派','理性派','温柔派']
+function creationPreview(){
+ const f=creation, n=f.lines.length
+ f.name=f.name.trim()
+ if(f.kind==='file'&&!n)return toast('先选择文本文件，或用示例聊天记录体验')
+ if(f.kind==='manual'&&!f.story.trim())return toast('写下一件你们之间的事吧')
+ if(!f.name)return toast('填一个昵称吧')
+ if([...preset,...Object.values(people)].some(p=>p.name===f.name))return toast('这个昵称已在使用，换个称呼更容易分辨')
+ const indexes=[...new Set([0,Math.floor(n/2),n-1])]
+ f.memories=f.kind==='file'?indexes.map((j,i)=>{
+ const line=f.lines[j]
+ return [line.date||f.platform+'片段 '+(i+1),['最早的消息','记忆片段','最后的消息'][i],line.text,'你还记得这句话吗？']
+ }):[...(f.meet?.trim()?[['相识','初遇',f.meet.trim(),'还记得我们第一次见面吗？']]:[]),['回忆','一直记得的事',f.story.trim(),'你还记得那天吗？']]
+ modal('preview','设置分身',`<p class="note">为 ${esc(f.name)} 选个形象和说话方式。创建后，会开启一段独立的模拟单聊。</p>
+ <b>分身形象</b><div class="look">${[3,4,5].map((a,i)=>btn('art',['酷酷的','爱思考的','爱笑的'][i],`<span class="av a${a}"></span>`,a===f.art?'on':'',a)).join('')}</div>
+ <div class="tabs">${styles.map((s,i)=>btn('tone',s,s,f.tone===i?'on':'',i)).join('')}</div>
+ <b>回忆预览</b><p class="note inset">${esc(f.memories.map(m=>m[2]).join(' · ').slice(0,130))}</p>
+ <div class="row">${btn('back','上一步',icon('ArrowLeft',17)+'上一步','sample')+btn('finish','生成分身','生成分身'+icon('Sparkles',17),'primary wide stretch')}</div>`)
+}
+function creationAction(action,value){
+ const f=creation
+ switch(action){
+ case 'method':f.kind=value;creationForm();break
+ case 'pick':$('#upload').click();break
+ case 'sample':loadRecords(sample,'南风的聊天记录.txt');break
+ case 'next':creationPreview();break
+ case 'art':case 'tone':f[action]=Number(value);creationPreview();break
+ case 'back':creationForm();break
+ case 'finish':{
+ const fragment=f.memories[0][2].slice(0,46)
+ const opening=['那我就直说啦。','我们从这段回忆开始吧。','好久不见呀。'][f.tone]+(f.kind==='file'?'那句「'+fragment+'」你还留着呀。':'你写下的「'+fragment+'」，我看到了。')+'今天想聊什么？'
+ const id=preset.push({name:f.name,art:f.art,trait:styles[f.tone],tone:f.tone,rel:f.kind==='file'?f.platform+'记录':'手写回忆',custom:true,memories:f.memories,opening})-1
+ creation=null;openRoom(String(id));$('.nav-inner').scrollTop=$('.nav-inner').scrollHeight;toast('分身已生成，可以开始聊了');break
+ }
+ }
+}
+function customReply(p,text,turn){
+ const i=p.tone
+ if(/记得|回忆|见面|句话|当时/.test(text)){
+ const prev=messages().at(-1).text
+ const m=p.memories.find(m=>prev.includes(m[1]))||p.memories[(turn+1)%p.memories.length]
+ return ['说真的，','我想了想，','嗯，'][i]+'「'+m[2].slice(0,55)+'」这段，'+['你一直没说出口的那句话是什么？','现在回头看，你最想改变哪个细节？','你现在想起来是什么心情呀？'][i]
+ }
+ if(/告别|再见|走出来|放下/.test(text))return ['别再为最后一句话纠结啦。好好吃饭，照顾好自己。','谢谢你认真说了再见。今晚把这段聊天留在这里，明天做件一直想做的事吧。','能陪你走过一段，我很开心。以后也要好好照顾自己呀。'][i]
+ if(/改|做|学到/.test(text))return ['下回想见面就说想见面，别用“随便”试探对方。','下次聊起分歧，先说发生了什么，再说你希望对方做什么。','记住那些被好好对待的瞬间。以后，你也可以主动说出自己的需要。'][i]
+ return [['还想念就承认吧，没什么丢人的。你最想念什么？','我们先分清楚，你想念的是当时的陪伴，还是那时的自己？','我在听呀。你可以慢慢说，哪一刻最让你舍不得？'],['不如直接讲，那天你最想听到什么？','可以试着把当时的感受用一句话讲出来吗？','如果再回到那一天，你想对那时的自己说什么？'],['那你现在最想替自己争取什么？','我们从最近的一次经历聊起，怎么样？','现在的你，有没有比那时多懂自己一点？']][turn%3][i]
+}
+const memoryLines=[
+ ['当然。你为了谢我，请我喝奶茶。那家店离食堂三十米，你带我绕了两圈才走到。','你说顺路的时候我差点笑出来，你宿舍明明在反方向。其实那天我很开心，偏偏没好意思告诉你。','我大概会先把行李箱放下。哪怕最后还是要走，也想听你把那句话说完。'],
+ ['记得。车票夹在菜单里忘拿了，我们俩跑回去找，面馆老板还以为你没吃饱。','周五九点，我这边也在下雨。那天聊了四十分钟，一半时间都在听雨。那样的陪伴，你现在还需要吗？','最后几次通话，我们连“最近忙”都说得一模一样。如果那时候我多问一句，你会怎么回答？'],
+ ['你把两个橘子都剥好了，让我先尝甜的那一个。那一刻我想，以后每年春天都想跟你出来野餐。','记得呀。那天你录了一分钟的海浪，最后两秒是我们一起笑的声音。你最想留住的是哪一刻？','那就再认真说一次吧。谢谢你陪我走过那段路。这次绿灯亮起来，就好好往前走吧。']
+]
