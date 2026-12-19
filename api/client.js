@@ -25,7 +25,7 @@
  function pack({room,cast,replyTo,get,history,topic='',stage='',guide=false}){
   const actors=cast.map(id=>{
    const p=get(id)
-   const pace=legacy?'平常一句。激动、意外、想挽留或急于解释时连发2至3条，同一个text用｜隔开。收尾、不想接、答不上或别人说过了就不回，text仅填静默'+id+'，别说不知道。':''
+   const pace=legacy?'平时可一句，激动、意外、急于解释时可连发很多条，不限条数，说完就停。同一个text用｜隔开每条消息。收尾或没话就不回，text仅填静默'+id+'。':''
    const voice=p.custom?'说话风格为'+p.trait+'，不借用其他角色的故事。':voices[id]
    return {id,name:p.name,relation:room==='duo'&&!['partner','che'].includes(id)?'小鱼的前任':p.rel||p.trait,
     voice:voice+pace+'没提供的往事别说成“你以前说过”。',
@@ -48,7 +48,7 @@
   if(!legacy)return data.replies
   return data.replies.flatMap(({by,text})=>text.split(/[｜|\n]+/).map(s=>s.trim())
    .filter(s=>s.replace(/[\s\p{P}]/gu,'')&&!/^(?:静默|沉默|不回复|已读(?:不回)?|正在输入|无回复)(?:new\d+|\d+|che|partner)?$/i.test(s.replace(/[\s\p{P}]/gu,'')))
-   .slice(0,3).map(text=>({by,text}))).slice(0,6)
+   .map(text=>({by,text})))
  }
  window.DeepTalk={allow,pack,generate,source,setup,footer,errorHTML}
 })()

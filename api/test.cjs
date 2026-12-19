@@ -92,6 +92,27 @@ test('zero, one and multiple messages from eligible speakers',async t=>{
  assert.equal((await (await post('chat',{...group,replyTo:['1']})).json()).replies[0].text,'嗯')
  assert.equal(calls,6)
 })
+test('long bursts survive API validation and both browser protocols without truncation',async t=>{
+ const lines=Array.from({length:14},(_,n)=>({id:'1',text:'第'+(n+1)+'条消息'}))
+ const expected=lines.map(({id,text})=>({by:id,text}))
+ const {post}=await serve(t,async url=>url.endsWith('/models')
+  ?Response.json({data:[{id:'deepseek-flash'}]}):completion(lines))
+ await post('key',{key})
+ const r=await post('chat',single)
+ assert.equal(r.status,200)
+ const result=await r.json()
+ assert.deepEqual(result.replies,expected)
+ const source=require('node:fs').readFileSync(require.resolve('./client.js'),'utf8')
+ for(const legacy of [true,false]){
+  const window={}
+  const response=legacy?{replies:[{by:'1',text:lines.map(x=>x.text).join('｜')}]}:result
+  require('node:vm').runInNewContext(source,{window,document:{currentScript:{dataset:legacy?{}:{turns:'2'}}},AbortSignal,fetch:async()=>Response.json(response)})
+  const replies=await window.DeepTalk.generate(single)
+  assert.deepEqual(JSON.parse(JSON.stringify(replies)),expected)
+ }
+ const offline=require('../dialogue.js').offlineTurn([{by:'1',text:'等一下。刚才说快了。那天我也去了。就在你后面。没敢叫你。'}],'我想你了',[])
+ assert.equal(offline.length,5)
+})
 test('no reply on a clear request for space, no permanent mute',()=>{
  const d=require('../dialogue.js')
  const names=id=>({name:['林夏','阿哲','小满'][id]})

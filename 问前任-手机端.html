@@ -709,7 +709,7 @@ function offlineTurn(lines,text,history){
  return selected.flatMap((line,i)=>{
   if(!emotional||i!==0||line.text.length<11||/[“「]/.test(line.text))return [line]
   const parts=line.text.split(/(?<=[。？！])|(?<=^.{2,8})，/u).map(t=>t.replace(/。$/,'').trim()).filter(Boolean)
-  if(parts.length<2||parts.length>3||parts.some(t=>t.length<2))return [line]
+  if(parts.length<2||parts.some(t=>t.length<2))return [line]
   return parts.map(t=>({...line,text:t}))
  })
 }
