@@ -48,7 +48,7 @@ test('setup, same origin, whitelist, no credential exposure, disconnect',async t
  assert.equal((await post('disconnect',{})).status,200)
  assert.equal((await post('chat',single)).status,401)
 })
-test('reject repeats and incorrect speaker IDs, reorder replies and stop after one retry',async t=>{
+test('reject repeats and incorrect speaker IDs, preserve speaking order and stop after one retry',async t=>{
  let calls=0
  const {post}=await serve(t,async url=>{
   if(url.endsWith('/models'))return Response.json({data:[{id:'deepseek-v4-flash'}]})
@@ -63,9 +63,63 @@ test('reject repeats and incorrect speaker IDs, reorder replies and stop after o
  assert.equal((await (await post('chat',data)).json()).replies[0].text,'刚看见')
  assert.equal(calls,2)
  const group={...single,room:'group',cast:[...single.cast,{...single.cast[0],id:'2'}],replyTo:['1','2']}
- assert.deepEqual((await (await post('chat',group)).json()).replies.map(x=>x.by),['1','2'])
+ assert.deepEqual((await (await post('chat',group)).json()).replies.map(x=>x.by),['2','1'])
  assert.equal((await post('chat',single)).status,502)
  assert.equal(calls,5)
+})
+test('zero, one and multiple messages from eligible speakers',async t=>{
+ let calls=0
+ const turns=[
+  [],
+  [{id:'1',text:'（已读）'},{id:'2',text:'……'}],
+  [{id:'2',text:'嗯，你先说'}],
+  [{id:'2',text:'等下'},{id:'2',text:'你真要去啊'},{id:'1',text:'几点的车？'},{id:'2',text:'我还以为你逗我呢'}],
+  [{id:'2',text:'越过指定回复人'}],
+  [{id:'1',text:'嗯'}]
+ ]
+ const {post}=await serve(t,async url=>{
+  if(url.endsWith('/models'))return Response.json({data:[{id:'deepseek-flash'}]})
+  return completion(turns[calls++])
+ })
+ await post('key',{key})
+ const group={...single,room:'group',cast:[...single.cast,{...single.cast[0],id:'2'}],replyTo:['1','2']}
+ for(const ids of [[],[],['2'],['2','2','1','2']]){
+  const r=await post('chat',group)
+  assert.equal(r.status,200)
+  assert.deepEqual((await r.json()).replies.map(x=>x.by),ids)
+ }
+ assert.equal(calls,4)
+ assert.equal((await (await post('chat',{...group,replyTo:['1']})).json()).replies[0].text,'嗯')
+ assert.equal(calls,6)
+})
+test('no reply on a clear request for space, no permanent mute',()=>{
+ const d=require('../dialogue.js')
+ const names=id=>({name:['林夏','阿哲','小满'][id]})
+ assert.equal(d.addressee('林夏，你还记得吗？',['0','1','2'],names),'0')
+ assert.equal(d.addressee('林夏，阿哲，你们觉得呢？',['0','1','2'],names),undefined)
+ assert.equal(d.addressee('林夏说的你们同意吗？',['0','1','2'],names),undefined)
+ assert.equal(d.quiet('我先去忙了，不用回我了。'),true)
+ assert.equal(d.quiet('你为什么不回我？'),false)
+ assert.equal(d.quiet('我想死，别回我了'),false)
+ const history=[{by:'1',text:'好，晚安'}]
+ assert.equal(d.quiet('晚安！',history),true)
+ assert.equal(d.quiet('你还在吗？',history),false)
+ assert.equal(d.quiet('嗯',[{by:'0',text:'那我先去上课了'}]),true)
+ assert.equal(d.quiet('嗯',[{by:'0',text:'真想听我说吗？'}]),false)
+ const lines=d.offlineTurn([{by:'1',text:'我也想你。刚刚差点就给你打电话了'}],'我想你了',history)
+ assert.deepEqual(lines.map(m=>m.by),['1','1'])
+})
+test('interrupting a burst discards unsent messages',async()=>{
+ const d=require('../dialogue.js')
+ const received=[]
+ await new Promise((resolve,reject)=>{
+  const controller=d.deliver({
+   load:()=>[{by:'1',text:'等下'},{by:'1',text:'第二句'}],
+   push:m=>{received.push(m.text);controller.abort();setTimeout(resolve,600)},
+   fail:reject
+  })
+ })
+ assert.deepEqual(received,['等下'])
 })
 test('provider auth and billing failures do not fall back to scripted replies',async t=>{
  const {post}=await serve(t,async(url,opts)=>url.endsWith('/models')?Response.json({data:[{id:'deepseek-flash'}]}):new Response(opts.headers.Authorization,{status:402}))

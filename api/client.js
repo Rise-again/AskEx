@@ -1,6 +1,8 @@
 // Injected by the loopback server only. No provider credentials in this client.
 ;(()=>{
  'use strict'
+ // A running v1 process holds the API key only in memory. Keep it usable until restart.
+ const legacy=document.currentScript?.dataset.turns!=='2'
  const voices={
   '0':'林夏，大学初恋，嘴硬，反应快，爱吐槽，真被戳中偶尔突然认真。别每句都损人。',
   '1':'阿哲，异地恋，讲话实在，有时慢半拍。常记得时间和细节，会承认自己的疏忽，不列条目。',
@@ -21,19 +23,12 @@
   return true
  }
  function pack({room,cast,replyTo,get,history,topic='',stage='',guide=false}){
-  const round=history.filter(m=>m.by==='me').length
-  const beats=[
-   ['先说你的直觉，别替其他人说。','接第一个人的话，只补一个不同的小细节，或者直接不同意。','前面说过的答案跳过，换个角度。猜不到可以直接问小鱼。'],
-   ['随口接话，能用几个字就别讲一段。','认真回小鱼真正问的那个点。不要换个说法重复上一个人。','可以跟前面的人搭一句，或者补一句还没聊到的。不做总结。'],
-   ['直说自己的答案或反应，不要分析小鱼。','允许吐槽前面那句或承认不知道，不要同义改写。','说点前两个人都没提到的，给聊天留点余地。']
-  ]
   const actors=cast.map(id=>{
    const p=get(id)
-   const seat=replyTo.indexOf(id)
-   const distinct=room==='group'&&replyTo.length>1&&seat>=0?beats[(round-1)%3][seat]:''
+   const pace=legacy?'平常一句。激动、意外、想挽留或急于解释时连发2至3条，同一个text用｜隔开。收尾、不想接、答不上或别人说过了就不回，text仅填静默'+id+'，别说不知道。':''
    const voice=p.custom?'说话风格为'+p.trait+'，不借用其他角色的故事。':voices[id]
    return {id,name:p.name,relation:room==='duo'&&!['partner','che'].includes(id)?'小鱼的前任':p.rel||p.trait,
-    voice:voice+distinct+'没提供的往事别说成“你以前说过”。',
+    voice:voice+pace+'没提供的往事别说成“你以前说过”。',
     memories:(p.memories||[]).slice(0,3).map(m=>(Array.isArray(m)?m.slice(0,3):[m.date,m.title,m.text]).join(' · ').slice(0,340))}
   })
   const messages=history.slice(-28).map(m=>{
@@ -49,8 +44,11 @@
     body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(57000)]):AbortSignal.timeout(57000)})
   }catch{throw Error('连接超时或本机服务已停止')}
   const data=await response.json().catch(()=>null)
-  if(!response.ok||!data?.replies?.length)throw Error(data?.error||'未收到有效回复')
-  return data.replies
+  if(!response.ok||!Array.isArray(data?.replies))throw Error(data?.error||'未收到有效回复')
+  if(!legacy)return data.replies
+  return data.replies.flatMap(({by,text})=>text.split(/[｜|\n]+/).map(s=>s.trim())
+   .filter(s=>s.replace(/[\s\p{P}]/gu,'')&&!/^(?:静默|沉默|不回复|已读(?:不回)?|正在输入|无回复)(?:new\d+|\d+|che|partner)?$/i.test(s.replace(/[\s\p{P}]/gu,'')))
+   .slice(0,3).map(text=>({by,text}))).slice(0,6)
  }
  window.DeepTalk={allow,pack,generate,source,setup,footer,errorHTML}
 })()

@@ -136,7 +136,7 @@ function stageSheet(){
 }
 function memberSheet(single=false){
  selected=single?[mediator]:[...group]
- showSheet(single?'mediator':'members',single?'选择我的前任':'前任团成员',`<p class="intro">${single?'这位分身会和你一起加入四人调解。':'选择 1 到 3 位分身，依次回答你的问题。'}</p>
+ showSheet(single?'mediator':'members',single?'选择我的前任':'前任团成员',`<p class="intro">${single?'这位分身会和你一起加入四人调解。':'选择 1 到 3 位分身，想接话的人会回复。'}</p>
  ${exes.map(id=>listPerson(id,'select-member',`<span class="radio">${I('Check',14)}</span>`,selected.includes(id)?'on':'')).join('')}
  ${B('save-members','确定','确定','primary')}`)
 }
@@ -146,10 +146,9 @@ function startChat(room, who, first='',moment=null){
  if(!chats.has(key)){
   const messages=[],title=room==='solo'?P[who].name:room==='group'?'前任团聊':'情侣调解室'
   if(room==='solo'&&!moment)messages.push({by:who,text:P[who].custom?['哟，今天怎么想起找我了','嗯，在呢。你说','好久不见呀，最近还好吗'][P[who].tone]:Scripted.starts[who]})
-  chats.set(key,{room,key,title,cast,topic:room==='duo'?first:'',messages,queue:[],turn:0,prev:'',draft:'',target:'',time:time(),updated:Date.now()})
+  chats.set(key,{room,key,title,cast,topic:room==='duo'?first:'',messages,delivery:null,turn:0,prev:'',draft:'',target:'',time:time(),updated:Date.now()})
  }
  const chat=chats.get(key)
- if(first&&chat.queue.length)return toast('还有分身正在回复，稍等一下')
  if(room==='duo')lastDuo=chat
  if(moment)chat.messages.push({moment})
  resume(key)
@@ -188,11 +187,10 @@ function bubble(c,m){
  const own=m.by==='me',p=P[m.by]
  const role=c.room==='duo'?(m.by==='partner'?'现任 · 模拟':m.by==='che'?'小宇的前任':'我的前任'):p.trait
  return `<article class="bubble ${own?'own':''}">${own||c.room!=='group'?A(m.by):B('solo','和'+p.name+'单聊',A(m.by),'',m.by)}
- <div>${own?'':`<div class="author">${esc(p.name)}<span class="tag tag-${p.art}">${esc(role)}</span></div>`}<div class="words">${m.wait?'<span class="typing">正在输入<i>···</i></span>':esc(m.text)}</div></div></article>`
+ <div>${own?'':`<div class="author">${esc(p.name)}<span class="tag tag-${p.art}">${esc(role)}</span></div>`}<div class="words">${esc(m.text)}</div></div></article>`
 }
 function renderLog(latest=true){
  const c=current,log=$('#log'),pos=log.scrollTop
- const who=c.queue[0]?.by
  const solo=c.room==='solo'
  let list=Q[solo&&guide?'healing':solo?'solo':'group']
  if(c.room==='duo')list=c.turn<2?['我们能不能定个约定？','我还是有些委屈']:['好，就这么说定了','我还是有些委屈','下次怎么做？']
@@ -202,67 +200,61 @@ function renderLog(latest=true){
  $('#prompts').innerHTML=list.map(q=>B('prompt',q,esc(q),'prompt',q)).join('')
  $('#prompts').scrollLeft=0
  $('#address').innerHTML=c.target?B('unmark','取消指定','只问 '+nameOf(c.target)+I('X',14),'marked'):''
- log.innerHTML=`<div class="stamp">今天　${c.time}</div>`+c.messages.map(m=>bubble(c,m)).join('')+(who?bubble(c,{by:who,wait:true}):'')+
+ log.innerHTML=`<div class="stamp">今天　${c.time}</div>`+c.messages.map(m=>bubble(c,m)).join('')+
  (!c.turn&&solo?B('timeline','查看我们的回忆',image(P[c.cast[0]].memories[0])+`<span class="grow"><b>我们的回忆</b><small>${P[c.cast[0]].memories.length} 个时间点 · 回到那一天</small></span>`+I('ChevronRight',17),'mem-link',c.cast[0]):'')+
  (!c.turn&&!solo?`<div class="ready"><div class="stack">${c.cast.map(A).join('')}</div><h2>前任团到齐了</h2><p>${c.cast.map(nameOf).join('、')} 在等你提问</p></div>`:'')
  if(online&&c.problem){
   log.insertAdjacentHTML('beforeend',online.errorHTML(esc(c.problem.message)))
   log.querySelector('[data-retry]').onclick=()=>runLive(c,c.problem.payload)
  }
- $('.compose .go').disabled=!!who
  log.scrollTop=latest?log.scrollHeight:pos
 }
-function addReplies(c,queue,delay){
- c.queue=queue
- function next(){
-  if(c.queue!==queue||!queue.length)return
-  c.messages.push(queue.shift())
-  if(scene==='chat'&&current===c){
-   const log=$('#log')
-   renderLog(log.scrollHeight-log.scrollTop-log.clientHeight<75)
-  }
-  if(queue.length)setTimeout(next,820)
- }
- if(delay)setTimeout(next,delay)
- else next()
-}
-async function runLive(c,payload){
- if(c.queue.length)return
+function runLive(c,payload,local){
+ c.delivery?.abort()
  c.problem=null
- c.queue=[{by:payload.replyTo[0]}]
  if(scene==='chat'&&current===c)renderLog()
- try{
-  const replies=await online.generate(payload)
-  addReplies(c,replies,0)
- }catch(error){
-  c.queue=[]
-  c.problem={payload,message:error.message}
-  if(scene==='chat'&&current===c)renderLog()
- }
+ c.delivery=Scripted.deliver({
+  offline:!online,
+  load:signal=>online?online.generate(payload,signal):local,
+  push:msg=>{
+   c.messages.push(msg)
+   if(scene==='chat'&&current===c){
+    const log=$('#log')
+    renderLog(log.scrollHeight-log.scrollTop-log.clientHeight<75)
+   }
+  },
+  fail:error=>{
+   c.problem={payload,message:error.message}
+   if(scene==='chat'&&current===c)renderLog()
+  }
+ })
 }
 function send(value){
  const c=current,text=value.trim()
  if(!text)return $('#msg').focus()
- if(c.queue.length)return toast('等大家说完再继续吧')
- const list=c.target?[c.target]:c.cast
- if(online){
-  const get=id=>P[id]
-  if(!online.allow(c.cast,get))return
-  c.messages.push({by:'me',text})
-  const payload=online.pack({room:c.room,cast:c.cast,replyTo:list,get,history:c.messages,topic:c.topic,stage:stages[stage],guide})
-  c.turn++;c.prev=text;c.updated=Date.now()
-  c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
-  runLive(c,payload)
+ const get=id=>P[id]
+ const target=c.target||(c.room==='group'?Scripted.addressee(text,c.cast,get):undefined)
+ const list=target?[target]:c.cast
+ const silent=Scripted.quiet(text,c.messages)
+ if(!silent&&online&&!online.allow(c.cast,get))return
+ let local
+ if(!online&&!silent){
+  const seen=c.messages.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
+  const fullTrio=list.join(',')==='0,1,2'
+  const lines=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev,seen,fullTrio})}))
+  local=Scripted.offlineTurn(lines,text,c.messages)
+ }
+ c.messages.push({by:'me',text})
+ c.turn++;c.prev=text;c.updated=Date.now()
+ c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
+ if(silent){
+  c.delivery?.abort()
+  c.problem=null
+  renderLog()
   return
  }
- const seen=c.messages.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
- const fullTrio=list.join(',')==='0,1,2'
- c.queue=list.map(by=>({by,text:Story.reply({room:c.room,by,text,topic:c.topic,turn:c.turn,prev:c.prev,seen,fullTrio})}))
- c.turn++;c.prev=text;c.updated=Date.now()
- c.messages.push({by:'me',text})
- c.draft='';c.target='';$('#msg').value='';$('#msg').style.height=''
- renderLog()
- addReplies(c,c.queue,590)
+ const payload=online&&online.pack({room:c.room,cast:c.cast,replyTo:list,get,history:c.messages,topic:c.topic,stage:stages[stage],guide})
+ runLive(c,payload,local)
 }
 function details(){
  const c=current
@@ -280,7 +272,6 @@ function openTimeline(id){
 function groupAsk(text){
  const q=text.trim()
  if(!q)return startChat('group')
- if(chats.get('group-'+group.join('-'))?.queue.length)return toast('前任团还在回复，稍等一下')
  homeDraft='';startChat('group',null,q)
 }
 function toggleSet(action,labels,idx){

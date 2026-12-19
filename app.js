@@ -89,18 +89,17 @@ function suggestions(){
  const offset=(pages[id]||0)*3%list.length
  $('#suggest').innerHTML=list.slice(offset,offset+3).map((q,i)=>btn('ask',q,icon(['MessageCircleHeart','Sparkles','Lightbulb'][i],17)+esc(q),'chip',q)).join('')+btn('shuffle','换一换',icon('RefreshCw',15)+'换一换','reload')
 }
-function renderMessage({by,text,loading},i,animate=false){
+function renderMessage({by,text},i,animate=false){
  const own=by==='me',p=person(by)
  const trait=active==='duo'&&by==='0'?'我的前任':p.trait
- const content=loading?'<span class="typing" aria-label="正在输入"><i></i><i></i><i></i></span>':esc(text)
+ const content=esc(text)
  return `<article class="msg ${own?'mine':''} ${animate?'new':''}" data-index="${i}">${own?avatar(by):btn('person',p.name,avatar(by),'sender',by)}
  <div class="msg-info">${own?'':`<div class="meta"><b>${esc(p.name)}</b><span class="tag t${p.art==='partner'?4:p.art%4}">${esc(trait)}</span></div>`}<div class="bubble">${content}</div></div></article>`
 }
 function draw(scroll=true,animate=false){
  const list=messages()
- const loading=pending[active]?.[0]
  const len=list.length
- chat.innerHTML=list.map((m,i)=>(!i||m.divide?`<time class="time">今天　${esc(m.t)}</time>`:'')+renderMessage(m,i,animate&&i===len-1)).join('')+(loading?renderMessage({by:loading.by,loading:true},len):'')
+ chat.innerHTML=list.map((m,i)=>(!i||m.divide?`<time class="time">今天　${esc(m.t)}</time>`:'')+renderMessage(m,i,animate&&i===len-1)).join('')
  if(isSolo(active)&&len===1){
    const p=person(active)
    const signs=[['Coffee','CloudRain','Heart'],['MapPin','Moon','Clock3'],['Flower2','Waves','Sun']][Number(active)]||['MessageCircleHeart','BookHeart','Heart']
@@ -113,8 +112,7 @@ function draw(scroll=true,animate=false){
   chat.querySelector('[data-retry]').onclick=()=>fetchReplies(problem.job)
  }
  const send=$('.send')
- send.disabled=!!loading
- send.innerHTML=loading?'回复中':icon('Send',18)+'发送'
+ send.innerHTML=icon('Send',18)+'发送'
  if(scroll)bottom()
  updateLatest()
 }
@@ -132,74 +130,64 @@ function openRoom(id){
  stream.scrollTop=messages().length>seed(active).length?stream.scrollHeight:0
  updateLatest()
 }
-function respond(id){
- const queue=pending[id]
- if(!queue?.length)return
- const keep=stream.scrollHeight-stream.scrollTop-stream.clientHeight<92
- const m=queue.shift()
- messages(id).push(m)
- if(active===id)draw(keep,true)
- if(queue.length)setTimeout(()=>{if(pending[id]===queue)respond(id)},980)
-}
-async function fetchReplies(job){
- const {id,payload}=job
- if(pending[id]?.length)return
+function fetchReplies(job){
+ const {id,payload,local}=job
+ pending[id]?.abort()
  failures.delete(id)
- const sentinel=[{by:payload.replyTo[0]}]
- const controller=new AbortController()
- sentinel.controller=controller
- pending[id]=sentinel
  if(active===id)draw()
- try{
-  const replies=await online.generate(payload,controller.signal)
-  if(pending[id]!==sentinel)return
-  pending[id]=replies.map(row=>({...row,t:now()}))
-  respond(id)
- }catch(error){
-  if(pending[id]!==sentinel)return
-  delete pending[id]
-  failures.set(id,{job,message:error.message})
-  if(active===id)draw()
- }
+ pending[id]=Scripted.deliver({
+  offline:!online,
+  load:signal=>online?online.generate(payload,signal):local,
+  push:row=>{
+   const keep=stream.scrollHeight-stream.scrollTop-stream.clientHeight<92
+   messages(id).push({...row,t:now()})
+   if(active===id)draw(keep,true)
+  },
+  fail:error=>{
+   failures.set(id,{job,message:error.message})
+   if(active===id)draw()
+  }
+ })
 }
 function ask(raw,typed=false){
  const text=raw.trim(),id=active
  if(!text){input.focus();toast('先写下你想问的话吧');return}
- if(pending[id]?.length){toast('等大家说完再继续吧');return}
  const list=messages(),past=list.filter(m=>m.by==='me'),n=past.length,prev=past.at(-1)?.text||''
  const t=now()
  const cast=roster(id)
- const target=cast.find(x=>text.startsWith('@'+person(x).name))
- const prompt=target?text.slice(person(target).name.length+1).trim():text
- if(online){
-  if(!prompt)return toast('写下想问的话吧')
-  if(!online.allow(cast,person))return
-  const topic=id==='duo'?past[0]?.text:''
-  const replyTo=target?[target]:cast
-  list.push({by:'me',text,t,divide:list.at(-1)?.t!==t})
-  const payload=online.pack({room:isSolo(id)?'solo':id,cast,replyTo,get:person,history:list,topic,stage,guide})
-  if(typed){input.value='';resetInput()}
-  pages[id]=id==='duo'&&/消息|迟到|忘记/.test(text)?0:(pages[id]||0)+1
-  suggestions();closePicker()
-  fetchReplies({id,payload})
-  return
- }
- const seen=list.filter(m=>m.by!=='me').map(m=>m.text)
- const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen):Scripted.solo(Number(id),text,n,prev,seen)]
-  :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
-  :Scripted.group(prompt,n,prev,seen,!target)
- if(isSolo(id)&&list.at(-1)?.memory!==undefined&&!person(id).custom){
-   replies[0]=memoryLines[id][list.at(-1).memory]
- }
- const queue=cast.map((by,i)=>({by,text:replies[i],t})).filter(m=>!target||m.by===target)
+ const target=cast.find(x=>text.startsWith('@'+person(x).name))||(id==='group'?Scripted.addressee(text,cast,person):undefined)
+ const prompt=target&&text.startsWith('@')?text.slice(person(target).name.length+1).trim():text
+ if(!prompt)return toast('写下想问的话吧')
+ const silent=Scripted.quiet(prompt,list)
+ if(!silent&&online&&!online.allow(cast,person))return
+ const history=list.slice()
  list.push({by:'me',text,t,divide:list.at(-1)?.t!==t})
  if(typed){input.value='';resetInput()}
  if(id==='duo'&&/消息|迟到|忘记/.test(text))pages[id]=0
  else pages[id]=(pages[id]||0)+1
  suggestions();closePicker()
- pending[id]=queue
- draw(true,true)
- setTimeout(()=>{if(pending[id]===queue)respond(id)},700)
+ if(silent){
+  pending[id]?.abort()
+  failures.delete(id)
+  draw()
+  return
+ }
+ if(online){
+  const topic=id==='duo'?past[0]?.text:''
+  const replyTo=target?[target]:cast
+  const payload=online.pack({room:isSolo(id)?'solo':id,cast,replyTo,get:person,history:list,topic,stage,guide})
+  fetchReplies({id,payload})
+  return
+ }
+ const seen=history.filter(m=>m.by!=='me').map(m=>m.text)
+ const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen,history.at(-1).text):Scripted.solo(Number(id),text,n,prev,seen)]
+  :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
+  :Scripted.group(prompt,n,prev,seen,!target)
+ if(isSolo(id)&&history.at(-1)?.memory!==undefined&&!person(id).custom){
+   replies[0]=memoryLines[id][history.at(-1).memory]
+ }
+ const lines=cast.map((by,i)=>({by,text:replies[i]})).filter(m=>!target||m.by===target)
+ fetchReplies({id,local:Scripted.offlineTurn(lines,prompt,history)})
 }
 function closePicker(){
  picker.hidden=true
@@ -233,7 +221,7 @@ function profileCard(id){
 function showMembers(){
  if(isSolo(active))return profileCard(active)
  const duo=paired(active)
- modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇也是模拟角色。':'三位 AI 分身会轮流回答。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
+ modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇也是模拟角色。':'三位 AI 分身会按话题接话。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
  const p=person(id)
  const label=id==='me'?'我':id==='partner'?'现任 · 模拟成员':duo?(id==='0'?'我的前任 · AI':'小宇的前任 · AI'):p.rel+' · '+p.trait
  const content=avatar(id)+'<span>'+esc(p.name)+'<small>'+esc(label)+'</small></span>'
@@ -272,7 +260,6 @@ function route(action,value,el){
  locate:()=>{closeModal();const msg=$('[data-index="'+value+'"]');msg.scrollIntoView({block:'center'});msg.querySelector('.bubble').animate([{outline:'3px solid #ff9eb9'},{outline:'3px solid transparent'}],1300)},
  revisit:()=>{
  const [id,i]=value.split('-')
- if(pending[id]?.length)return toast('等这句话说完再回去吧')
  openRoom(id)
  const [date,label,desc,q]=person(id).memories[i]
  messages().push({by:id,text:date+' · '+label+'\n'+desc,t:now(),divide:true,memory:i})
@@ -286,7 +273,7 @@ function route(action,value,el){
  }else openRoom(stage==='恋爱中'?'duo':'group')
  },
  restart:()=>modal('reset','重置这段对话？','<p class="note">将清空本次新增的消息，恢复「'+esc(title(active))+'」的开场内容。其他聊天会保留。</p>'+btn('reset','确认重置','确认重置','primary wide')),
- reset:()=>{pending[active]?.controller?.abort();failures.delete(active);delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
+ reset:()=>{pending[active]?.abort();failures.delete(active);delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
  create:()=>startCreation()
  }
  if(actions[action])actions[action]()
@@ -411,8 +398,7 @@ function creationAction(action,value){
  }
  }
 }
-function customReply(p,text,turn,seen){
- const prev=messages().at(-1).text
+function customReply(p,text,turn,seen,prev){
  const m=p.memories.find(m=>prev.includes(m[1]))||p.memories[turn%p.memories.length]
  return Scripted.custom(p.tone,text,turn,m[2],seen)
 }

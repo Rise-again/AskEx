@@ -295,7 +295,67 @@ function custom(tone,s,turn,fragment,seen=[]){
  }
  return fallback[turn%fallback.length][tone]
 }
-const api={features,score,choose,starts,memories,group,solo:one,duo,custom}
+// Shared by both interfaces. Ordinary questions go to the model, even after a quiet turn.
+function quiet(text,history=[]){
+ const s=text.replace(/^@\S+\s+/,'').replace(/[\s。！!~～…，,]+/gu,'')
+ if(/救命|想死|自杀|不想活|自残|伤害自己|危险|救我|快帮我|[?？]/.test(s))return false
+ if(/(?:不用回(?:我|复我?|消息|我消息|这个)?|别回(?:我|复我?|消息|我消息)?|不需要回复我?|不要回(?:我|复我?|消息|我消息)?|别再联系我|别理我|让我一个人静静|我想一个人静静|先别说话|别再发消息)(?:了|啦|啊|吧|哦|哈|呀|谢谢)*$/.test(s)&&!/不是|别以为|不代表|谁说|为什么|哪有/.test(s))return true
+ const prev=history.at(-1)
+ if(prev?.text&&prev.by!=='me'&&prev.by!=='memory'&&!/[?？]|[吗呢么呀]$/.test(prev.text)
+    &&/^(嗯+|好嘞|行吧|知道了|收到|👌|👍)[啊啦哦]*$/.test(s))return true
+ return !!(prev&&prev.by!=='me'&&/晚安|拜拜|先睡|回头聊|明天聊|再见/.test(prev.text)&&/^(嗯+|好的?|好哒|晚安|拜拜|再见|明天聊|好梦|你也是|行|👌|👋)[啦啊呀哦]*$/.test(s))
+}
+function addressee(text,cast,get){
+ const s=text.trim()
+ const named=cast.filter(id=>s.includes(get(id).name))
+ if(named.length!==1||/你们|大家|一起回答|都说说|各自|其他人/.test(s))return
+ const id=named[0],name=get(id).name
+ if(s.startsWith('@'+name))return id
+ if(!s.startsWith(name))return
+ const rest=s.slice(name.length)
+ if(!rest||/^[，,、！!？?：:\s~～]|^你|^在吗|^还记得/.test(rest))return id
+}
+function offlineTurn(lines,text,history){
+ const s=text.trim()
+ if(quiet(s,history))return []
+ const emotional=/想你|想我|吃醋|舍不得|对不起|复合|后悔|委屈|受不了|难过|哭|激动|生气|想见|忘了|好喜欢|[!！]{2}/.test(s)
+ const selected=lines.length>1&&/^(晚安|在吗|干嘛呢|谢谢|早安|你说呢)[啊呀？?。！]*$/.test(s)?lines.slice(0,1):lines
+ return selected.flatMap((line,i)=>{
+  if(!emotional||i!==0||line.text.length<11||/[“「]/.test(line.text))return [line]
+  const parts=line.text.split(/(?<=[。？！])|(?<=^.{2,8})，/u).map(t=>t.replace(/。$/,'').trim()).filter(Boolean)
+  if(parts.length<2||parts.length>3||parts.some(t=>t.length<2))return [line]
+  return parts.map(t=>({...line,text:t}))
+ })
+}
+// Deliver only real messages. A new turn can interrupt a request or an unsent follow-up.
+function deliver({load,push,fail,offline=false}){
+ const controller=new AbortController()
+ const {signal}=controller
+ let timer
+ signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+ const run=async()=>{
+  try{
+   const queue=await load(signal)
+   let i=0
+   function next(){
+    if(signal.aborted||i===queue.length)return
+    const msg=queue[i++]
+    push(msg)
+    const following=queue[i]
+    if(!following)return
+    const delay=(msg.by===following.by?380:760)+Math.min(following.text.length*32,720)
+    timer=setTimeout(next,delay)
+   }
+   if(!signal.aborted&&queue.length){
+    if(offline)timer=setTimeout(next,400)
+    else next()
+   }
+  }catch(e){if(!signal.aborted)fail(e)}
+ }
+ timer=setTimeout(run,offline?0:300)
+ return controller
+}
+const api={features,score,choose,starts,memories,group,solo:one,duo,custom,quiet,addressee,offlineTurn,deliver}
 if(typeof window!=='undefined')window.Scripted=api
 if(typeof module!=='undefined')module.exports=api
 })()

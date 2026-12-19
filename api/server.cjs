@@ -44,7 +44,7 @@ function createApp({key=process.env.DEEPSEEK_API_KEY?.trim(),model=process.env.D
     if(!name)fail(404,'页面不存在')
     if(!session)return redirect('/setup?next='+encodeURIComponent(route))
     const html=fs.readFileSync(path.join(root,name),'utf8')
-    return send(html.replace('<body>','<body><script src="/deepseek.js"></script>'))
+    return send(html.replace('<body>','<body><script src="/deepseek.js" data-turns="2"></script>'))
    }
    if(req.method!=='POST'||req.headers.origin!==origin||
       req.headers['content-type']?.split(';')[0]!=='application/json')fail(403,'请从本机应用发送请求')
