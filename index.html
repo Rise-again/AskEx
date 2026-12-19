@@ -4,20 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff4f1">
-<title>问前任 · 前任团聊</title>
+<title>问前任 · 和小拾聊聊</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
+<link href="memory-cover.css" rel="stylesheet">
 </head>
 <body>
 <div id="app">
   <div class="shade" data-act="hide-nav"></div>
   <aside id="nav" aria-label="主菜单"></aside>
   <main>
+    <section id="xs-desktop" hidden aria-label="和小拾聊聊"></section>
+    <section id="ache-desktop" hidden aria-labelledby="ache-desktop-title"></section>
     <header id="head"></header>
     <section id="stream" aria-label="对话内容" tabindex="0"><div class="wrap" id="messages" role="log" aria-live="polite"></div></section>
     <div class="wrap" id="bottom">
       <button class="latest round" hidden data-act="latest" aria-label="查看最新消息"></button>
       <div id="suggest"></div>
+      <div id="chat-wallet-hint" class="wallet-send-hint" hidden></div>
       <div id="composer">
         <textarea id="input" rows="1" maxlength="1000" autocomplete="off" aria-label="输入消息"></textarea>
         <div class="tools">
@@ -25,6 +29,7 @@
           <button class="plain" data-act="mention" title="指定回复人" aria-label="指定回复人"></button>
           <div class="stretch"></div>
           <span class="hint">Enter 发送</span>
+          <span id="chat-model-slot" hidden></span>
           <button class="primary send" data-act="send"></button>
         </div>
         <div class="picker" hidden></div>
@@ -37,6 +42,9 @@
 <div id="toast" role="status" hidden></div>
 <script src="icons.js"></script>
 <script src="dialogue.js"></script>
+<script src="mobile/xiaoshi.js"></script>
+<script src="memory-cover.js"></script>
+<script src="avatar-picker.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

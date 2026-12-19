@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff4f1">
-<title>问前任 · 前任团聊</title>
+<title>问前任 · 和小拾聊聊</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjAlIiB5MT0iMCUiIHgyPSI5MCUiIHkyPSI5MCUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZjgzOTAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmYzNlNjkiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHBhdGggZD0iTTI0IDEwQzE5LjYgMy4xIDguNSAzLjMgNCAxMC42Yy01LjUgOC45IDEuMSAxOSA4IDI0LjhsLTEuNyA2LjFjLS4zIDEuMS42IDEuOCAxLjcgMS41bDguMy0yLjljMy4xIDEuOSA0IDIuMSA2LjMuNkMzNiAzNS4yIDUwIDIxLjYgNDQuMSAxMS4zIDM5LjcgMy4zIDI5IDIuOCAyNCAxMFoiIGZpbGw9InVybCgjYykiLz4KPGcgZmlsbD0id2hpdGUiPjxjaXJjbGUgY3g9IjE0LjkiIGN5PSIyMS44IiByPSIyLjM1Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyMS44IiByPSIyLjM1Ii8+PGNpcmNsZSBjeD0iMzMuMSIgY3k9IjIxLjgiIHI9IjIuMzUiLz48L2c+PC9zdmc+Cg==">
 <style>
 :root{color-scheme:light;--ink:#2c282f;--soft:#817b85;--dim:#928c95;--line:#eee9eb;--pink:#f9486d;--rose:#ff5376;--tint:#ffe8ed;--rail:clamp(248px,20vw,302px);--gap:clamp(32px,4vw,78px);--hero:clamp(122px,16.8vh,176px);--msg:clamp(15px,1.12vw,17px);--av:46px;--sp:clamp(18px,3vh,36px);--shadow:0 8px 28px rgba(81,45,58,.055),0 2px 8px rgba(71,38,40,.035)}
@@ -97,6 +97,10 @@ h1{font-size:clamp(30px,2.45vw,40px);line-height:1.25;letter-spacing:.025em;font
 #stream{flex:1;overflow-y:auto;overscroll-behavior:contain;outline:none;scrollbar-gutter:auto}
 #messages{display:flex;flex-direction:column;gap:var(--sp);padding-bottom:22px;min-height:100%;padding-top:clamp(20px,3vh,36px)}
 .time{align-self:center;font-size:13px;line-height:20px;color:#a8a0a9;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin-bottom:calc(-.38 * var(--sp))}
+.group-notice{align-self:center;padding:2px 10px;border-radius:10px;color:#79626c;background:#f7eff2;font-size:12px;text-align:center}
+.duo-interjection{align-self:center;max-width:min(84%,480px);text-align:center;color:#614e57;font-size:14px;line-height:1.6}
+.duo-speaker{margin-bottom:4px;color:#846674;font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.duo-interjection p{width:fit-content;max-width:100%;margin-inline:auto;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg{display:flex;gap:14px;align-items:flex-start}
 .msg.mine{flex-direction:row-reverse;align-items:flex-start}
 .msg-info{min-width:0;max-width:min(76%,740px);display:flex;align-items:flex-start;flex-direction:column}
@@ -161,6 +165,16 @@ dialog::backdrop{background:#3623353d;backdrop-filter:blur(5px)}
 .menu-item>svg:first-child{color:#f75d7b}
 .menu-item svg:last-child{color:#aaa0a9}
 .menu-item small{display:block;font-size:13px;margin-top:4px;color:#968d96}
+.group-members{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:4px 0 15px}
+.group-member-face{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;max-width:72px;text-align:center}
+.group-member-face b{max-width:100%;overflow-wrap:anywhere;font-size:13px}
+.group-member-face small{font-size:12px;color:#857580}
+.group-add-face{display:grid;place-items:center;width:var(--av);height:var(--av);border:1.5px dashed #f2a9bb;border-radius:50%;background:#fff0f4;color:#c3476c}
+.group-member-face:hover .group-add-face{background:#ffe3ed}
+.group-manage-row:hover{background:none}
+.group-remove{flex:none;min-height:36px;padding:6px 12px;border-radius:13px;color:#a63859;background:#ffedf3;font-size:13px}
+.group-choice:not(.chosen) svg:last-child{visibility:hidden}
+.group-choice.chosen svg:last-child{color:var(--pink)}
 .chosen{background:#fff0f3;color:#e83f61}
 .switch{display:flex;align-items:center;justify-content:space-between;margin:16px 0 5px;border-top:1px solid var(--line);padding:18px 0 0;cursor:pointer}
 .switch input{appearance:none;padding:3px;width:40px;height:23px;background:#dedadd;border-radius:18px;cursor:pointer;transition:.2s}
@@ -200,6 +214,63 @@ dialog::backdrop{background:#3623353d;backdrop-filter:blur(5px)}
 .look button{border-radius:50%;border:2px solid transparent;padding:3px}
 .look .on{border-color:var(--rose)}
 .look .av{--av:48px}
+#xs-desktop{--xs-width:720px;--xs-gutter:clamp(20px,4vw,52px);flex:1;min-height:0;display:flex;flex-direction:column;background:#fdfaf8}
+#ache-desktop{flex:1;min-height:0;overflow:auto;padding:clamp(16px,4vw,40px)}
+.ache-desktop-header{max-width:680px;margin:0 auto 24px;display:flex;align-items:center;gap:10px}
+.ache-desktop-header h1{font-size:clamp(22px,3vw,28px)}
+.ache-desktop-card{--av:52px;max-width:680px;margin:auto;padding:clamp(20px,4vw,32px);border:1px solid #f0e4e9;border-radius:22px;background:#fff;box-shadow:0 5px 20px #84476109}
+.ache-desktop-card h2{font-size:20px;margin:0 0 4px}
+.ache-desktop-card small,.ache-desktop-status{color:#785565}
+.ache-desktop-status{margin:20px 0 6px}
+.ache-desktop-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.xs-desktop-bar{display:flex;align-items:center;gap:10px;min-height:61px;padding:8px clamp(15px,2.7vw,38px);border-bottom:1px solid #eee6e3}
+.xs-desktop-label{color:#57454c;font-weight:650}
+.xs-history{margin-left:auto;min-height:36px;padding:6px 11px;border:1px solid #ecdfdf;border-radius:11px;background:#fffdfc;color:#634a54;font-size:13px}
+.xs-history:hover{background:#fbefef}
+.xs-workspace{display:flex;flex:1;min-height:0;flex-direction:column}
+.xs-intro{display:none;text-align:center;color:#37262d}
+.xs-intro h1{font-size:clamp(29px,3.35vw,44px);line-height:1.2;letter-spacing:-.035em}
+.xs-intro p{margin-top:11px;color:#77656c;font-size:clamp(14px,1.35vw,16px)}
+.xs-face{display:grid;place-items:center;width:51px;height:51px;margin:0 auto 16px;border:1px solid #f4d9dc;border-radius:18px;background:#fbe8e8;color:#a63e58}
+#xs-log{display:flex;flex-direction:column;align-items:flex-start;gap:19px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(21px,4.3vh,47px) max(var(--xs-gutter),calc((100% - var(--xs-width))/2)) 16px}
+#xs-log>.xs-bubble:first-child{display:none}
+.xs-bubble{flex:none;max-width:90%;padding:2px 1px;color:#40323a;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.75}
+.xs-own{align-self:flex-end;max-width:85%;padding:10px 15px;border-radius:17px 17px 5px 17px;background:#f5e8ea;color:#4f3440}
+.xs-entry{display:flex;flex:none;flex-direction:column;gap:9px;width:min(var(--xs-width),calc(100% - 2 * var(--xs-gutter)));margin:0 auto;padding:8px 0 clamp(14px,3vh,28px)}
+.xs-actions{display:flex;flex-wrap:wrap;gap:6px}
+.xs-prompt{min-height:36px;border:1px solid #f1dde6;border-radius:19px;padding:6px 12px;color:#713853;background:#fff;font-size:13px;font-weight:550}
+.xs-prompt:hover,.xs-review{background:#fce6ee}
+.xs-compose{display:flex;align-items:flex-end;gap:10px;padding:12px 12px 12px 17px;border:1px solid #e9dedc;border-radius:21px;background:#fff;box-shadow:0 4px 14px #65364a0b}
+.xs-compose:focus-within{border-color:#d593a3;box-shadow:0 0 0 3px #f5e2e7}
+.xs-compose textarea{flex:1;min-height:53px;max-height:140px;resize:none;border:0;padding:4px 0;background:none;font-size:16px;line-height:23px}
+.xs-compose textarea::placeholder{color:#82747b}
+.xs-compose .go{flex:none;width:36px;height:36px;border-radius:12px;background:#b64060;color:white}
+.xs-compose .go:hover{background:#99314e}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) .xs-workspace{overflow:auto;padding:22px 0 34px}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) .xs-intro{display:block;margin:auto var(--xs-gutter) 23px}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) .xs-entry{margin-bottom:auto;padding-block:0;gap:12px}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) .xs-actions{order:1;justify-content:center}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) #xs-log{display:none}
+#xs-desktop:not(:has(.xs-bubble:nth-child(2))) .xs-compose textarea{min-height:74px}
+.xs-piece{padding:11px 13px;margin:0 0 11px;border:1px solid #f2e2e7;border-radius:17px;background:#fff7f9;overflow-wrap:anywhere}
+.xs-piece .between,.xs-timeline-tools{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.xs-piece .field{margin:5px 0 10px}
+.xs-piece .field:last-child{margin-bottom:0}
+.xs-piece textarea{min-height:65px}
+.xs-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+.xs-sheet-actions .soft{border-radius:14px;background:#ffedf1;color:#9c3158;font-weight:600}
+.xs-continue{display:flex;width:max-content;margin:9px auto 0}
+.xs-trial{margin-top:7px;color:#684c5b;white-space:pre-wrap}
+.xs-timeline-tools{margin-bottom:13px}
+.xs-piece .link,.xs-timeline-tools .link,.moment .link,.xs-continue{min-height:32px;color:#a63859;font-size:13px}
+.modal-body .appearance{display:flex;gap:16px;justify-content:center;margin:15px 0}
+.modal-body .appearance button{padding:3px;border:2px solid transparent;border-radius:50%}
+.modal-body .appearance button.on{border-color:var(--rose)}
+@media(max-width:700px){
+ #xs-desktop{--xs-gutter:16px}
+ .xs-desktop-bar{min-height:53px}
+ .xs-face{width:44px;height:44px;margin-bottom:13px;border-radius:15px}
+}
 @media(min-height:920px) and (min-width:1100px){
  :root{--av:50px;--sp:clamp(33px,3.7vh,50px);--msg:17px}
  .bubble{padding:15px 22px}
@@ -391,17 +462,68 @@ dialog::backdrop{background:#3623353d;backdrop-filter:blur(5px)}
 }
 
 </style>
+<style>
+.memory-cover{position:relative;overflow:hidden}
+.memory-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.memory-cover.has-cover::before,.memory-cover.has-cover>svg{visibility:hidden}
+.snapshot>.memory-cover.has-cover,.desktop-cover{aspect-ratio:2.35}
+.desktop-cover{display:grid;place-items:center;width:100%;border-radius:14px;background:#f7e6ef;color:#a2577a}
+.desktop-cover-open{display:block;width:100%;margin-bottom:4px;border-radius:14px}
+.cover-controls{display:flex;justify-content:flex-end;margin:-3px 0 10px}
+.desktop-cover+.cover-controls{margin:5px 0 10px}
+.cover-action{min-height:39px;padding:5px 9px;border-radius:11px;color:#993952;font-size:13px;line-height:1.5}
+.cover-action:hover{background:#fff0f5}
+.cover-danger{color:#a4394e}
+.cover-primary{width:100%;min-height:46px;margin:4px 0 8px}
+.cover-ai{display:flex;align-items:center;gap:8px;min-height:45px;width:100%;padding:8px 13px;border:1px solid #f0e2e8;border-radius:14px;background:#faf5f7;color:#775a69;font-size:14px}
+.cover-ai:disabled{opacity:1;cursor:default}
+.cover-ai small{margin-left:auto;font-size:12px;color:#785c6a}
+.cover-canvas{display:block;max-width:100%;width:100%;border-radius:15px;background:#f7e6ef;touch-action:none;cursor:grab}
+.cover-canvas:active{cursor:grabbing}
+.cover-canvas:focus-visible{outline:2px solid #f17c9f;outline-offset:2px}
+.cover-zoom{display:flex;align-items:center;gap:13px;margin-top:13px;color:#65515c;font-size:14px}
+.cover-zoom input{flex:1;appearance:auto;accent-color:#b64060;cursor:pointer}
+.cover-hint{margin:5px 0 10px;color:#775c6a;font-size:12px}
+.cover-memory-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.av.avatar-photo{background-image:none;filter:none}
+.avatar-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avatar-choices{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
+.avatar-choices button{padding:3px;border:2px solid transparent;border-radius:50%;margin:0}
+.avatar-choices button.on{border-color:var(--rose)}
+.avatar-import{display:grid;place-items:center;width:var(--face,var(--av));height:var(--face,var(--av));border:1.5px dashed #e8a1b5;border-radius:50%;background:#fff0f4;color:#a63e5f}
+.avatar-canvas{width:min(100%,240px);aspect-ratio:1;margin-inline:auto;border-radius:50%}
+.memory-tools{display:flex;justify-content:flex-end;margin:0 0 10px}
+.memory-tools .pill{color:#9a3f5d;background:#ffedf3}
+.memory-manage-note{margin:0 0 10px;color:#755e6a;font-size:13px;line-height:1.55}
+.memory-manage-sub{margin:15px 0 6px;color:#87566a;font-size:13px}
+.memory-manage-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0e4e9}
+.memory-manage-item{display:flex;flex:1;min-width:0;min-height:53px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:7px 5px;text-align:left;overflow-wrap:anywhere;border-radius:12px}
+.memory-manage-item:hover,.memory-move:hover{background:#fff0f4}
+.memory-manage-item small{font-size:12px;color:#87566a}
+.memory-manage-actions{display:flex;gap:4px;flex:none}
+.memory-move{width:35px;height:36px;border-radius:10px;background:#faf1f5;color:#993952}
+.wallet-send-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 10px;border:1px solid #f2dce5;border-radius:12px;background:#fff1f5;color:#783951;font-size:13px;line-height:1.45}
+.wallet-send-hint .cover-action{flex:none;color:#a53d60}
+#chat-wallet-hint{margin-bottom:6px}
+.chat-model-control{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:3px;min-height:34px;padding:4px 7px;border:1px solid #f0dfe6;border-radius:11px;background:#fff7fa;color:#783951;font-size:12px;white-space:nowrap}
+.chat-model-control:hover,.chat-model-control:focus-visible{background:#ffedf3}
+#messageform:has(.chat-model-control) textarea{min-width:0}
+
+</style>
 </head>
 <body>
 <div id="app">
   <div class="shade" data-act="hide-nav"></div>
   <aside id="nav" aria-label="主菜单"></aside>
   <main>
+    <section id="xs-desktop" hidden aria-label="和小拾聊聊"></section>
+    <section id="ache-desktop" hidden aria-labelledby="ache-desktop-title"></section>
     <header id="head"></header>
     <section id="stream" aria-label="对话内容" tabindex="0"><div class="wrap" id="messages" role="log" aria-live="polite"></div></section>
     <div class="wrap" id="bottom">
       <button class="latest round" hidden data-act="latest" aria-label="查看最新消息"></button>
       <div id="suggest"></div>
+      <div id="chat-wallet-hint" class="wallet-send-hint" hidden></div>
       <div id="composer">
         <textarea id="input" rows="1" maxlength="1000" autocomplete="off" aria-label="输入消息"></textarea>
         <div class="tools">
@@ -409,6 +531,7 @@ dialog::backdrop{background:#3623353d;backdrop-filter:blur(5px)}
           <button class="plain" data-act="mention" title="指定回复人" aria-label="指定回复人"></button>
           <div class="stretch"></div>
           <span class="hint">Enter 发送</span>
+          <span id="chat-model-slot" hidden></span>
           <button class="primary send" data-act="send"></button>
         </div>
         <div class="picker" hidden></div>
@@ -788,70 +911,1028 @@ function custom(tone,s,turn,fragment,seen=[]){
  }
  return fallback[turn%fallback.length][tone]
 }
-// Shared by both interfaces. Ordinary questions go to the model, even after a quiet turn.
-function quiet(text,history=[]){
- const s=text.replace(/^@\S+\s+/,'').replace(/[\s。！!~～…，,]+/gu,'')
- if(/救命|想死|自杀|不想活|自残|伤害自己|危险|救我|快帮我|[?？]/.test(s))return false
- if(/(?:不用回(?:我|复我?|消息|我消息|这个)?|别回(?:我|复我?|消息|我消息)?|不需要回复我?|不要回(?:我|复我?|消息|我消息)?|别再联系我|别理我|让我一个人静静|我想一个人静静|先别说话|别再发消息)(?:了|啦|啊|吧|哦|哈|呀|谢谢)*$/.test(s)&&!/不是|别以为|不代表|谁说|为什么|哪有/.test(s))return true
- const prev=history.at(-1)
- if(prev?.text&&prev.by!=='me'&&prev.by!=='memory'&&!/[?？]|[吗呢么呀]$/.test(prev.text)
-    &&/^(嗯+|好嘞|行吧|知道了|收到|👌|👍)[啊啦哦]*$/.test(s))return true
- return !!(prev&&prev.by!=='me'&&/晚安|拜拜|先睡|回头聊|明天聊|再见/.test(prev.text)&&/^(嗯+|好的?|好哒|晚安|拜拜|再见|明天聊|好梦|你也是|行|👌|👋)[啦啊呀哦]*$/.test(s))
-}
-function addressee(text,cast,get){
- const s=text.trim()
- const named=cast.filter(id=>s.includes(get(id).name))
- if(named.length!==1||/你们|大家|一起回答|都说说|各自|其他人/.test(s))return
- const id=named[0],name=get(id).name
- if(s.startsWith('@'+name))return id
- if(!s.startsWith(name))return
- const rest=s.slice(name.length)
- if(!rest||/^[，,、！!？?：:\s~～]|^你|^在吗|^还记得/.test(rest))return id
-}
-function offlineTurn(lines,text,history){
- const s=text.trim()
- if(quiet(s,history))return []
- const emotional=/想你|想我|吃醋|舍不得|对不起|复合|后悔|委屈|受不了|难过|哭|激动|生气|想见|忘了|好喜欢|[!！]{2}/.test(s)
- const selected=lines.length>1&&/^(晚安|在吗|干嘛呢|谢谢|早安|你说呢)[啊呀？?。！]*$/.test(s)?lines.slice(0,1):lines
- return selected.flatMap((line,i)=>{
-  if(!emotional||i!==0||line.text.length<11||/[“「]/.test(line.text))return [line]
-  const parts=line.text.split(/(?<=[。？！])|(?<=^.{2,8})，/u).map(t=>t.replace(/。$/,'').trim()).filter(Boolean)
-  if(parts.length<2||parts.some(t=>t.length<2))return [line]
-  return parts.map(t=>({...line,text:t}))
- })
-}
-// Deliver only real messages. A new turn can interrupt a request or an unsent follow-up.
-function deliver({load,push,fail,offline=false}){
- const controller=new AbortController()
- const {signal}=controller
- let timer
- signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
- const run=async()=>{
-  try{
-   const queue=await load(signal)
-   let i=0
-   function next(){
-    if(signal.aborted||i===queue.length)return
-    const msg=queue[i++]
-    push(msg)
-    const following=queue[i]
-    if(!following)return
-    const delay=(msg.by===following.by?380:760)+Math.min(following.text.length*32,720)
-    timer=setTimeout(next,delay)
-   }
-   if(!signal.aborted&&queue.length){
-    if(offline)timer=setTimeout(next,400)
-    else next()
-   }
-  }catch(e){if(!signal.aborted)fail(e)}
- }
- timer=setTimeout(run,offline?0:300)
- return controller
-}
-const api={features,score,choose,starts,memories,group,solo:one,duo,custom,quiet,addressee,offlineTurn,deliver}
+const api={features,score,choose,starts,memories,group,solo:one,duo,custom}
 if(typeof window!=='undefined')window.Scripted=api
 if(typeof module!=='undefined')module.exports=api
 })()
+
+</script>
+<script>
+'use strict';
+
+const xsStorageKey='wenqianren.xiaoshi.v1'
+const xsLocalAvatar={tone:2,trait:'本地模拟'}
+const xsOpenings=['哟，今天怎么想起找我了','嗯，在呢。你说','好久不见呀，最近还好吗']
+const xsHistory=[{text:'想从哪件事说起都可以。我可以帮你把这些回忆慢慢理清楚。'}]
+const xsDraft={nick:'',target:'',look:0,memories:[],speechNote:''}
+let xsText='', xsAskName=false, xsSaved={}, xsEdit=null
+let xsAvatarRequested=false, xsAvatarCard=0
+let xsModels=[], xsModel='', xsOnlineStart=0, xsOnlineBusy=false
+let xsWalletConnected=false, xsWalletWaiting=false, xsWalletRetries=0
+const xsWalletRetryActions=new Map()
+const xsWalletLocal=location.protocol==='http:'&&location.hostname==='127.0.0.1'
+const xsWalletChannel=xsWalletLocal?new BroadcastChannel('askex-tokenpay'):null
+const acheRole='小宇的前任 · AI 分身'
+const acheOpening='我是阿澈的 AI 分身。你可以告诉我你和小宇最近遇到了什么，我陪你从另一个角度看看。'
+const acheQuestions=['他很久没回消息，我该怎么开口？','我们一聊到这个话题就吵架，能换个说法吗？']
+
+function acheReadChat(view){
+ try{
+  const saved=JSON.parse(localStorage.getItem('wenqianren.ache.'+view)||'[]')
+  if(Array.isArray(saved))return saved.filter(message=>['me','che'].includes(message?.by)&&typeof message.text==='string')
+ }catch{}
+ return []
+}
+function acheSaveChat(view,messages){
+ try{
+  const saved=messages.filter(message=>!message.offline).map(({by,text,t,divide})=>({by,text,t,divide}))
+  localStorage.setItem('wenqianren.ache.'+view,JSON.stringify(saved))
+ }catch{}
+}
+function acheTopicChoices(topic){
+ return '<p class="memory-manage-note">要把这段话带到阿澈的输入框吗？你可以修改后再发送。</p>'+
+  '<p class="memory-manage-note">'+esc(topic)+'</p>'+
+  '<div class="row">'+B('ache-open','直接单聊','直接单聊','cover-action')+
+  B('ache-open','把话题放进草稿','把话题放进草稿','cover-action',topic)+'</div>'
+}
+function acheLocalReply(text){
+ const first='小宇当时怎么想，我不知道。你可以先说自己的感受，再问问他。'
+ if(/消息|回复|回我/.test(text))return first+'比如：「你很久没回的时候，我有些不安。我们能不能聊聊忙的时候怎么互相打个招呼？」'
+ if(/吵|开口|说法/.test(text))return first+'可以从一句具体的话开始：「刚才那个话题我很在意，我们等都平静一些，再各说说自己在意什么，好吗？」'
+ return first+'你最想让他听懂的，是哪一件具体的事？'
+}
+
+const xsModelLabel=()=>xsModels.find(model=>model.id===xsModel)?.label||'本地演示'
+const xsWalletLabel=()=>xsWalletConnected?'TokenPay 钱包':'连接 TokenPay 钱包'
+function xsWalletButton(){
+ return B(xsWalletConnected?'xs-wallet':'xs-wallet-connect',xsWalletLabel(),esc(xsWalletLabel()),'cover-action')
+}
+function xsModelButton(){
+ const entryMode=xsWalletLocal&&!xsWalletConnected?'connect':xsModelLabel()
+ return '<span id="xs-wallet-entry" data-mode="'+esc(entryMode)+'">'+(entryMode==='connect'?xsWalletButton():
+  B('xs-models','选择回复模型',esc(xsModelLabel())+I('ChevronDown',14),'xs-model cover-action'))+'</span>'
+}
+const xsChatModelLabel=()=>!xsWalletConnected?'模型':xsModel?xsModelLabel().split(' ')[0]:'本地'
+function xsChatModelButton(){
+ return B('xs-models','选择回复模型','<span class="chat-model-label">'+esc(xsChatModelLabel())+'</span>'+I('ChevronDown',13),'chat-model-control')
+}
+function xsRequireWallet(hintId,field,value=field.value){
+ if(xsWalletConnected)return true
+ const hint=document.getElementById(hintId)
+ if(!hint)return false
+ if(!hint.firstElementChild){
+  hint.innerHTML='<span role="status">连接 TokenPay 钱包后，就能发送这条消息。</span>'+
+   B('xs-wallet-connect','连接钱包','连接钱包','cover-action')
+ }
+ hint.hidden=false
+ if(!field.value&&value){
+  field.value=value
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ return false
+}
+function xsPaintOnline(){
+ const entry=$('#xs-wallet-entry'), status=$('#xs-online-status'), send=$('#xs-form .go')
+ const chatModel=$('.chat-model-label')
+ if(entry&&entry.dataset.mode!==(xsWalletLocal&&!xsWalletConnected?'connect':xsModelLabel()))entry.outerHTML=xsModelButton()
+ if(chatModel)chatModel.textContent=xsChatModelLabel()
+ if(status){
+  status.hidden=!xsOnlineBusy
+  status.textContent=xsOnlineBusy?'小拾正在回复…':''
+ }
+ if(send)send.disabled=xsOnlineBusy
+ if(xsWalletConnected)document.querySelectorAll('.wallet-send-hint').forEach(hint=>{hint.hidden=true})
+}
+async function xsWalletStatus(){
+ if(!xsWalletLocal)return
+ try{
+  const response=await fetch('/api/tokenpay/status')
+  if(!response.ok)return
+  const result=await response.json(), wasConnected=xsWalletConnected
+  xsWalletConnected=result.connected===true
+  xsModels=xsWalletConnected&&Array.isArray(result.models)?result.models:[]
+  if(xsWalletConnected&&!wasConnected){
+   xsModel=xsModels[0]?.id||''
+   xsOnlineStart=xsHistory.length
+  }
+  if(!xsWalletConnected)xsModel=''
+  xsPaintOnline()
+ }catch{}
+}
+function xsWalletPost(path){
+ return fetch('/api/tokenpay/'+path,{method:'POST',headers:{'Content-Type':'application/json'}})
+}
+async function xsConnectWallet(){
+ if(!xsWalletLocal)return xsWalletPanel()
+ if(xsWalletWaiting)return toast('请在 TokenDance 标签页完成授权，或关闭它后重试。')
+ const tab=window.open('about:blank','_blank')
+ if(!tab)return toast('请允许打开新标签页，再连接钱包。')
+ tab.opener=null
+ xsWalletWaiting=true
+ const watch=setInterval(()=>{
+  if(!tab.closed)return
+  clearInterval(watch)
+  xsWalletWaiting=false
+  xsWalletStatus()
+ },750)
+ try{
+  const response=await xsWalletPost('start')
+  if(!response.ok)throw new Error()
+  tab.location.replace((await response.json()).authorize)
+ }catch{
+  clearInterval(watch)
+  xsWalletWaiting=false
+  tab.close()
+  toast('无法打开 TokenDance 授权，请稍后重试。')
+ }
+}
+function xsWalletPanel(){
+ const note=!xsWalletLocal?'请先运行本地启动脚本，再用本机地址打开页面。':
+  xsWalletConnected?'已连接。在线回复从授权钱包余额扣费。断开后，本机将停止使用这次授权。':
+  '在 TokenDance 登录并确认授权后，即可用自己的钱包余额聊天。'
+ const controls=xsWalletLocal?(xsWalletConnected?
+  B('xs-wallet-disconnect','断开钱包','断开钱包','cover-action')+
+  '<a class="cover-action" href="https://tokendance.space/keys" target="_blank" rel="noopener noreferrer">管理授权</a>':
+  xsWalletButton()):'<a class="cover-action" href="http://127.0.0.1:8787/'+
+   ($('#device')?'mobile':'desktop')+'" target="_blank" rel="noopener noreferrer">打开本地钱包版</a>'
+ showSheet('xs-wallet','TokenPay 钱包','<p class="memory-manage-note">'+note+'</p>'+controls)
+}
+async function xsWalletDisconnect(){
+ try{
+  const response=await xsWalletPost('disconnect')
+  if(!response.ok)throw new Error()
+  await xsWalletStatus()
+  xsWalletChannel?.postMessage('?result=disconnected')
+  xsWalletPanel()
+ }catch{toast('暂时无法断开钱包，请稍后重试。')}
+}
+if(xsWalletChannel){
+ xsWalletChannel.onmessage=async event=>{
+  const result=new URLSearchParams(String(event.data)).get('result')
+  xsWalletWaiting=false
+  await xsWalletStatus()
+  if(result==='connected'&&xsWalletConnected)toast('TokenPay 钱包已连接，可以聊天了。')
+  else if(result==='cancelled')toast('已取消钱包授权。')
+  else if(result==='failed'||result==='expired')toast('钱包授权未完成，请重新连接。')
+  if(sheetType==='xs-wallet')xsWalletPanel()
+  if(sheetType==='xs-models')xsChooseModel()
+ }
+ window.addEventListener('focus',xsWalletStatus)
+ document.addEventListener('DOMContentLoaded',xsWalletStatus,{once:true})
+}
+async function xsChooseModel(){
+ if(xsOnlineBusy)return
+ const source=document.activeElement
+ await xsWalletStatus()
+ if(source?.dataset.act==='xs-models'&&!source.isConnected)return
+ if(!xsWalletConnected)return xsWalletPanel()
+ const choices=[{id:'',label:'本地演示'},...xsModels]
+ const note='在线聊天从你的钱包余额扣费。聊天文字和正在回复的分身资料会发送给 TokenDance。'
+ showSheet('xs-models','选择回复模型','<p class="memory-manage-note">'+note+'</p>'+
+  choices.map(model=>B('xs-set-model',model.label,esc(model.label)+(model.id===xsModel?' · 当前使用':''),'cover-action',model.id)).join(' ')+
+  ' '+xsWalletButton())
+}
+function xsSetModel(id){
+ if(id&&!xsModels.some(model=>model.id===id))return
+ if(xsModel!==id)xsOnlineStart=xsHistory.length
+ xsModel=id
+ if(typeof closeSheet==='function')closeSheet()
+ else closeModal()
+ xsPaintOnline()
+}
+async function xsTokenPayReply(model,messages,fallback,persona){
+ try{
+  const response=await fetch('/api/tokenpay/chat',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({model,messages,persona})
+  })
+  const result=await response.json()
+  if(response.ok&&typeof result.reply==='string')return {text:result.reply}
+  const error=result.error||'在线模型暂时无法回复。'
+  if(result.action==='reauthorize_api_key')await xsWalletStatus()
+  if(['top_up_balance','reauthorize_api_key','api_key_quota'].includes(result.action)){
+   return {text:error,error,action:result.action,retry:()=>xsTokenPayReply(model,messages,fallback,persona)}
+  }
+  return {text:'【本地模拟】'+fallback,error}
+ }catch{
+  return {text:'【本地模拟】'+fallback,error:'找不到本机模型服务，请重新启动后再试。'}
+ }
+}
+function xsWalletApplyReply(message,result,redraw){
+ if(message.walletRetry)xsWalletRetryActions.delete(message.walletRetry)
+ message.text=result.text
+ message.offline=!!result.error
+ message.walletAction=result.action
+ message.walletRetry=result.retry?String(++xsWalletRetries):''
+ if(result.retry){
+  const id=message.walletRetry
+  let busy=false
+  xsWalletRetryActions.set(id,async()=>{
+   if(busy)return
+   busy=true
+   try{
+    const updated=await result.retry()
+    xsWalletApplyReply(message,updated,redraw)
+    redraw()
+    if(updated.error)toast(updated.error)
+   }finally{busy=false}
+  })
+ }
+}
+function xsWalletRetryControls(message){
+ if(!message.walletRetry)return ''
+ const action=message.walletAction
+ const recovery=action==='top_up_balance'?
+  '<a class="cover-action" href="https://tokendance.space/credits" target="_blank" rel="noopener noreferrer">去充值</a>':
+  B('xs-wallet-connect','重新连接钱包','重新连接钱包','cover-action')
+ return '<div class="row">'+recovery+B('xs-wallet-retry','重试这条回复','重试','cover-action',message.walletRetry)+'</div>'
+}
+function xsPersonaReply(model,profile,room,messages,by,nameOf,fallback){
+ const persona=[
+  '称呼：'+profile.name,
+  by==='che'&&room==='solo'?'资料范围：虚构的 AI 分身。没有阿澈和小宇的真实往事资料，也没有小宇对这些事情的本人说法。':'',
+  profile.rel?'关系背景：'+profile.rel:'',
+  profile.speechNote?'说话参考：'+profile.speechNote.slice(0,320):'',
+  '场景：'+({solo:'单独聊聊',group:'前任团聊',duo:'情侣调解室'})[room],
+  ...((profile.memories||[]).slice(-4).map(m=>[m.date,m.title,m.text].filter(Boolean).join(' ').slice(0,360)))
+ ].filter(Boolean).join('\n').slice(0,3000)
+ const history=messages.filter(m=>m.by&&m.text&&!m.offline).slice(-12).map(m=>{
+  const role=m.by===by?'assistant':'user'
+  const text=m.by==='me'||m.by===by?m.text:nameOf(m.by)+'：'+m.text
+  return {role,content:text.slice(0,900)}
+ })
+ return xsTokenPayReply(model,history,fallback,persona)
+}
+async function xsOnlineReply(fallback){
+ xsOnlineBusy=true
+ xsRefresh()
+ const messages=xsHistory.slice(xsOnlineStart).filter(m=>!m.offline).slice(-12)
+  .map(m=>({role:m.own?'user':'assistant',content:m.text.slice(0,900)}))
+ try{
+  const result=await xsTokenPayReply(xsModel,messages,fallback)
+  if(result.error)toast(result.error)
+  const message={}
+  xsWalletApplyReply(message,result,xsRefresh)
+  xsHistory.push(message)
+  xsRefresh()
+ }finally{
+  xsOnlineBusy=false
+  xsPaintOnline()
+ }
+}
+function xsConversationReply(text){
+ if(xsModel)return xsOnlineReply(text)
+ xsRespond(text)
+}
+
+function xsLoad(){
+ try{xsSaved=JSON.parse(localStorage.getItem(xsStorageKey)||'{}')||{}}
+ catch{xsSaved={}}
+ for(const [id,data] of Object.entries(xsSaved)){
+  if(data.deleted){
+   const index=exes.indexOf(id)
+   if(index>=0)exes.splice(index,1)
+   if(P[id])P[id].memories=[]
+  }else if(data.person){
+   P[id]=data.person
+   if(!data.person.memoryOnly&&!exes.includes(id))exes.unshift(id)
+  }else if(P[id]){
+   if(data.managed){
+    const original=P[id].memories
+    P[id].memories=data.memories.map(m=>m.xiaoshi?m:{...m,photo:m.photo??original[m.coverId]?.photo})
+   }
+   else P[id].memories.push(...data.memories)
+  }
+ }
+}
+const xsDeleted=id=>!!xsSaved[id]?.deleted
+function xsConfirmDeletePerson(id){
+ if(!exes.includes(id))return
+ showSheet('xs-delete-person','删除分身「'+P[id].name+'」？',`
+ <p class="intro note">这会删除该分身、它的回忆和本页单聊。已有的群聊发言会保留。删除后无法撤销。</p>
+ ${B('xs-delete-person-confirm','确认删除分身','确认删除分身','primary cover-primary',id)}
+ ${B('close','取消删除分身','取消','cover-action')}`)
+}
+function xsDeletePerson(id){
+ const index=exes.indexOf(id)
+ if(index<0)return
+ const next={...xsSaved,[id]:{deleted:true}}
+ try{localStorage.setItem(xsStorageKey,JSON.stringify(next))}
+ catch{return toast('删除未保存，请检查浏览器存储后重试')}
+ xsSaved=next
+ const profile=P[id]
+ const keys=profile.memories.map(m=>coverKey(id,m))
+ exes.splice(index,1)
+ profile.memories=[];profile.avatarPhoto=''
+ delete profile.speechNote
+ if(xsDraft.target===id){
+  Object.assign(xsDraft,{nick:'',target:'',memories:[],speechNote:'',avatarPicked:false,avatarPhoto:'',look:0})
+  xsAvatarRequested=false;xsAvatarCard=0;xsAskName=false
+ }
+ for(const key of keys)coverDiscard(key)
+ xsAfterPersonDeletion(id)
+ toast('分身已删除')
+}
+function xsMemoryPeople(){
+ return [...new Set([...Object.keys(xsSaved).filter(id=>P[id]?.memoryOnly),...exes])]
+}
+function xsWrite(id,managed=!!xsSaved[id]?.managed,timeline=P[id].memories,keepAll=!!xsSaved[id]?.keepAll){
+ const {memories,...profile}=P[id]
+ const confirmed=managed||keepAll?timeline:timeline.filter(m=>m.xiaoshi)
+ const record=profile.custom?{person:{...profile,memories:confirmed},managed,keepAll}:{memories:confirmed,managed}
+ const next={...xsSaved,[id]:record}
+ try{localStorage.setItem(xsStorageKey,JSON.stringify(next))}
+ catch{if(!managed)xsSaved=next;return false}
+ xsSaved=next
+ return true
+}
+function xsCopy(text){
+ const date=text.match(/(?:\d{4}[年./-]\d{1,2}(?:[月./-]\d{1,2}日?|月)?|\d{4}年(?:初|底|[春夏秋冬]天?)?|\d{1,2}月(?:\d{1,2}日)?|(?:前年|去年|今年|那年)(?:[春夏秋冬]天?)?(?:\d{1,2}月)?|(?:刚认识|刚在一起|分开前|分手前|分开后|分手后)(?:那[天阵]|不久)?)/)?.[0]||''
+ const types=[[/认识|相识|第一次见面|初遇/,'相识'],[/海边|旅行|旅游/,'一起出门'],[/吵架|争执|冷战/,'一次争执'],[/生日|纪念日/,'特别的日子'],[/来看我|来找我|来.{1,8}找我|见面/,'一次见面'],[/分手(?![前后])|分开(?![前后])|告别/,'分别']]
+ const label=types.find(([pattern])=>pattern.test(text))?.[1]
+ const title=label||text.replace(/^(?:后来|然后|之后|再后来)[，,]?/,'').split(/[，,：:]/)[0].slice(0,16)||'一段回忆'
+ return {text,title,date,photo:7,question:'你还记得「'+title+'」吗？',xiaoshi:true}
+}
+function xsSorted(items){
+ const key=date=>{
+  const parts=date.match(/^(\d{4})(?:[年./-](\d{1,2})(?:[月./-](\d{1,2}))?)?/)
+  return parts?+parts[1]*10000+Number(parts[2]||0)*100+Number(parts[3]||0):null
+ }
+ const dated=items.filter(m=>key(m.date)!==null).sort((a,b)=>key(a.date)-key(b.date))
+ return items.map(m=>key(m.date)===null?m:dated.shift())
+}
+function xsHome(){
+ return `<section class="xs-card" aria-label="和小拾聊聊">
+ <header class="chat-head xs-chat-head">${B('xs-home','返回小拾首页',I('ArrowLeft',24),'round')}<div><h2>小拾</h2><small>回忆助手</small></div></header>
+ <div class="xs-head"><span class="xs-face">${I('Sparkles',23)}</span><h1>和小拾聊聊</h1><p>从一件小事说起，我帮你整理成回忆线。</p></div>
+ <div id="xs-log" data-layout="mobile" role="log" aria-label="与小拾的对话" aria-live="polite">${xsMobileBubbles()}</div>
+ <div class="xs-entry">
+ <div class="xs-options"><div id="xs-actions" class="xs-actions">${xsActions()}</div>${xsModelButton()}</div>
+ <p id="xs-online-status" class="fine" role="status"${xsOnlineBusy?'':' hidden'}>${xsOnlineBusy?'小拾正在回复…':''}</p>
+ <div id="xs-wallet-hint" class="wallet-send-hint" hidden></div>
+ <form class="compose xs-compose" id="xs-form"><textarea id="xs-input" rows="1" maxlength="800" enterkeyhint="send" placeholder="说说你想起的那件事…" aria-label="给小拾发消息" autocomplete="off">${esc(xsText)}</textarea>${B('xs-voice','语音输入',xsVoiceIcon('mic',21),'utility xs-mic')}<button class="go" aria-label="发送给小拾">${I('ArrowUp',22)}</button></form>
+ ${xsVoiceBar()}
+ ${xsHistory.length>1?B('xs-resume','继续上次聊天','继续上次聊天','link xs-resume'):''}
+ </div>
+ </section>`
+}
+function xsBubbles(){
+ return xsHistory.map(m=>`<p class="xs-bubble${m.own?' xs-own':''}">${esc(m.text)}</p>${xsWalletRetryControls(m)}`).join('')
+}
+function xsActions(){
+ if(xsDraft.memories.length)return B('xs-draft','查看回忆草稿',I('BookHeart',16)+`回忆草稿 · ${xsDraft.memories.length} 段`,'xs-prompt xs-review')
+ return B('xs-help','整理一段回忆','整理一段回忆','xs-prompt','memory')+B('xs-help','聊聊还没添加的人','聊聊还没添加的人','xs-prompt','person')
+}
+function xsRefresh(){
+ const log=$('#xs-log')
+ if(!log)return
+ log.innerHTML=log.dataset.layout==='mobile'?xsMobileBubbles():xsBubbles()
+ log.scrollTop=log.scrollHeight
+ $('#xs-actions').innerHTML=xsActions()
+ $('#xs-input').value=xsText
+ xsPaintOnline()
+}
+function xsRespond(text,offline=false){
+ xsHistory.push({text,offline});xsRefresh()
+}
+function xsHelp(kind){
+ xsAskName=kind==='person'
+ xsRespond(xsAskName?'你想怎么称呼对方？给个昵称就好，也可以直接说一件你们之间的事。':'可以一次说几件事，顺序随意。像「刚认识的时候……」「后来有一次……」，都可以直接发给我。')
+ $('#xs-input').focus()
+}
+function xsCreationIntent(text){
+ const command=text.replace(/[。！？!?]+$/,'').trim()
+  .replace(/^(?:请|麻烦)?\s*(?:帮我|我想要|我想|我要|我说要)?\s*/,'')
+ const after=command.match(/^(?:创建|生成|建立|建|做)(?:一个|个)?\s*(?:前任)?分身(?:\s*[、，,：:]?\s*(?:昵称叫|叫|给)?\s*[「“『"]?([\p{L}\p{N}·]{1,12})[」”』"]?)?$/u)
+ if(after)return after[1]||''
+ const before=command.match(/^(?:创建|生成|建立|建|做)(?:一个|个)?\s*(?:叫|名叫)?\s*[「“『"]?([\p{L}\p{N}·]{1,12}?)[」”』"]?\s*的\s*(?:前任)?分身$/u)
+ const target=command.match(/^给\s*[「“『"]?([\p{L}\p{N}·]{1,12}?)[」”』"]?\s*(?:创建|生成|建立|建|做)(?:一个|个)?\s*(?:前任)?分身$/u)
+ return before?.[1]||target?.[1]||null
+}
+function xsRequestAvatar(nick){
+ xsDraft.memories=xsDraft.memories.filter(m=>xsCreationIntent(m.text)===null)
+ if(nick){
+  if(xsDraft.memories.length&&xsDraft.nick&&xsDraft.nick!==nick){
+   return xsRespond('草稿里还有关于'+xsDraft.nick+'的回忆。先确认那份草稿，再开始创建'+nick+'的分身。')
+  }
+  if(xsDraft.nick&&xsDraft.nick!==nick)Object.assign(xsDraft,{speechNote:'',avatarPicked:false,avatarPhoto:'',look:0})
+  xsDraft.nick=nick
+  xsDraft.target=xsMemoryPeople().find(id=>P[id].name===nick)||''
+ }
+ xsAvatarRequested=!!$('#xs-log[data-layout="mobile"]')
+ if(xsAvatarRequested){
+  xsAvatarCard=0
+  return xsCollectAvatarDetails()
+ }
+ if(xsDraft.memories.length){
+  xsAskName=false
+  xsRespond('先核对这几段回忆，接着就可以预览分身。')
+  return xsDraftSheet()
+ }
+ xsAskName=!nick
+ return xsRespond(nick?'好，先把分身昵称记成「'+nick+'」。说一件你们之间的事，我再帮你预览分身。':'你想把分身叫做什么？发一个昵称就好。')
+}
+function xsCollectAvatarDetails(){
+ const nick=xsDraft.nick.trim()
+ xsAskName=!nick
+ if(!nick)return xsRespond('你想把分身叫做什么？发一个昵称就好。')
+ const next=xsDraft.memories.length?'你可以接着讲。':'先说一件你们之间的事。'
+ return xsRespond('好，先把分身昵称记成「'+nick+'」。'+next+'说「讲完了」或「就这些」时，我会发预览。')
+}
+function xsFinishAvatar(){
+ if(!xsDraft.nick.trim()||!xsDraft.memories.length)return xsCollectAvatarDetails()
+ xsAskName=false
+ xsAvatarCard=xsHistory.length
+ xsRespond('好，看看下面的分身预览。')
+}
+function xsSend(value){
+ if(xsOnlineBusy)return
+ let text=value.trim()
+ if(!text)return $('#xs-input').focus()
+ xsText=''
+ xsHistory.push({text,own:true})
+ if(/^(?:我想|帮我)?(?:整理|看看?|查看)?(?:回忆线|回忆时间线|回忆草稿)[。！!？?]?$/.test(text)){
+  if(!xsDraft.memories.length)return xsRespond('先讲一件你记得的事吧，时间想不起来也可以。')
+  xsRespond('我把这次聊到的片段放进草稿了，你可以先核对一下。')
+  return xsDraftSheet()
+ }
+ const creation=xsCreationIntent(text)
+ if(creation!==null)return xsRequestAvatar(creation)
+ const ending=xsAvatarRequested&&text.match(/(?:^|[。！？!?；;\n])\s*(?:讲完了|就这些)[。！？!?.]*$/u)
+ if(ending){
+  text=text.slice(0,ending.index).trim()
+  if(!text)return xsFinishAvatar()
+ }
+ const named=text.match(/(?:对方叫|(?:他|她)(?:的昵称)?叫|昵称[叫是：:]|叫(?:他|她))\s*[「“『]?([\p{L}\p{N}·]{1,12}?)(?=[」”』，,。！!；;\s]|$)/u)
+  ||text.match(/^我(?:和|跟)([\p{L}\p{N}·]{1,8}?)(?:是|在|于|第一次|分手|认识)/u)
+ const shortName=xsAskName&&/^[\p{L}\p{N}·]{1,6}$/u.test(text)&&!/[我你他她们是过了]/.test(text)
+ if(named||shortName){
+  const nick=named?.[1]||text
+  const target=xsMemoryPeople().find(id=>P[id].name===nick)||''
+  if(xsDraft.memories.length&&xsDraft.nick&&xsDraft.nick!==nick){
+   xsAskName=false
+   xsRespond('草稿里还有关于'+xsDraft.nick+'的回忆。你可以先处理这份草稿，再讲另一位。')
+   return
+  }
+  if(xsDraft.nick&&xsDraft.nick!==nick)Object.assign(xsDraft,{speechNote:'',avatarPicked:false,avatarPhoto:'',look:0})
+  xsDraft.nick=nick;xsDraft.target=target
+ }
+ xsAskName=false
+ const pieces=text.split(/[。！？!?；;\n]+|[，,](?=\s*(?:后来|再后来|然后|之后|分[手开][前后]|(?:\d{4}|去年|前年|今年|那年)|我(?:们)?(?:是|在)))/).map(s=>s.trim()).filter(Boolean)
+ let count=0, style=false
+ for(const piece of pieces){
+  if(/^(?:对方叫|(?:他|她)(?:的昵称)?叫|昵称[叫是：:]|叫(?:他|她))[\p{L}\p{N}·「“『」”』\s]+$/u.test(piece)||shortName)continue
+  if(/(?:说话|讲话|回消息|聊天|语气)(?:很|比较|挺|总是|也|有点|方式)?/.test(piece)&&!/(?:有一次|那[天晚年]|当时|记得)/.test(piece)){
+   if(/直接|直球|很短|话少|简短|冷淡|理性|讲道理|冷静|认真|温柔|耐心|柔和|体贴/.test(piece)){
+    xsDraft.speechNote=piece;style=true;continue
+   }
+  }
+  if(/^(?:嗯|哦|好的?|继续|可以|谢谢|不知道|记不清了|忘了|不记得了|那是同一次|日期忘了)[啊呀吧]*$/.test(piece))continue
+  const memory=xsCopy(piece)
+  if(xsDraft.memories.some(m=>m.text===memory.text))continue
+  xsDraft.memories.push(memory);count++
+ }
+ if(count)xsDraft.memories=xsSorted(xsDraft.memories)
+ if(ending)return xsFinishAvatar()
+ if(xsAvatarRequested&&(count||named||shortName||style))xsAvatarCard=0
+ if(count){
+  const saved='先记下了 '+count+' 段。'+(xsDraft.memories.some(m=>!m.date)?'没说清的时间先空着。':'')
+  if(xsAvatarRequested){
+   xsAskName=!xsDraft.nick.trim()
+   return xsRespond(saved+(xsAskName?'你可以继续讲，也可以先告诉我对方的昵称。':'你可以接着讲，讲完再告诉我。'))
+  }
+  return xsConversationReply(saved+'你可以继续说，也可以打开回忆草稿核对。')
+ }
+ if(style)return xsRespond('我把这个说话特点记进分身资料了。使用在线模型时，分身会参考它回复。')
+ if(xsAvatarRequested&&(named||shortName))return xsCollectAvatarDetails()
+ if(named||shortName)return xsRespond('好，就叫'+xsDraft.nick+'。你最先想起你们之间的哪件事？')
+ return xsConversationReply('你可以再说具体一点，比如当时在哪里，或者发生了什么。')
+}
+
+function xsMemoryFields(m,i){
+ return `<label class="field">时间<input class="entry" data-xs-index="${i}" data-xs-field="date" aria-label="第 ${i+1} 段时间" maxlength="30" value="${esc(m.date)}" placeholder="时间待补"></label>
+ <label class="field">标题<input class="entry" data-xs-index="${i}" data-xs-field="title" aria-label="第 ${i+1} 段标题" maxlength="40" value="${esc(m.title)}"></label>
+ <label class="field">回忆<textarea class="entry" data-xs-index="${i}" data-xs-field="text" aria-label="第 ${i+1} 段回忆" rows="2" maxlength="800">${esc(m.text)}</textarea></label>`
+}
+function xsDraftSheet(scroll=0){
+ const d=xsDraft
+ showSheet('xs-draft','回忆草稿',`<label class="field">这是谁的回忆？<select class="entry xs-select" id="xs-target">
+ <option value="">新人物</option>${xsMemoryPeople().map(id=>`<option value="${esc(id)}"${id===d.target?' selected':''}>${esc(P[id].name)}</option>`).join('')}</select></label>
+ ${d.target?'':`<label class="field">对方的昵称<input class="entry" id="xs-nick" maxlength="12" placeholder="怎么称呼对方？" value="${esc(d.nick)}"></label>`}
+ ${d.memories.map((m,i)=>`<article class="xs-piece"><div class="between"><b>第 ${i+1} 段</b>${B('xs-remove','移除第 '+(i+1)+' 段','移除','link pink',i)}</div>${xsMemoryFields(m,i)}</article>`).join('')||'<p class="intro">草稿里还没有回忆，继续聊几句就好。</p>'}
+ ${d.memories.length?`<div class="xs-sheet-actions">${B('xs-save','只存回忆','只存回忆','soft')}${B('xs-preview','预览分身','预览分身'+I('ChevronRight',16),'primary')}</div>`:''}
+ ${B('close','继续和小拾聊','继续和小拾聊','link xs-continue')}`)
+ sheet.scrollTop=scroll
+}
+function xsValidate(){
+ const d=xsDraft
+ const nick=d.nick.trim()
+ if(!d.target&&!nick){toast('填一下对方的昵称吧');$('#xs-nick')?.focus();return false}
+ if(!d.memories.length||d.memories.some(m=>!m.text.trim())){toast('写一点回忆内容，或移除空白的那段');return false}
+ if(!d.target){
+  d.target=xsMemoryPeople().find(id=>P[id].name===nick)||''
+  d.nick=nick
+ }
+ return true
+}
+function xsAvatarOptions(id,fromDraft=true){
+ const person=P[id]
+ return {id,fromDraft,look:xsDraft.avatarPicked?xsDraft.look:person?.custom?Number(person.art)-3:xsDraft.look,avatarPhoto:xsDraft.avatarPicked?xsDraft.avatarPhoto:person?.avatarPhoto||''}
+}
+function xsLearningStatus(){return '<p class="fine minor">使用在线模型时，分身会参考资料和说话特点回复。</p>'}
+function xsLearningInfo(id){
+ const person=P[id]
+ showSheet('xs-learning','资料学习',`<p class="note intro">使用在线模型时，分身会参考这位前任的回忆和说话特点回复。</p>
+ <p class="note intro">资料来源：${esc(person.rel)} · ${person.memories.length} 段回忆</p>
+ ${person.speechNote?`<p class="note intro">已记录的说话特点：${esc(person.speechNote)}</p>`:''}`)
+}
+function xsPreview(id='',fromDraft=true){
+ xsEdit=xsAvatarOptions(id,fromDraft)
+ xsPreviewSheet()
+}
+function xsPreviewSheet(){
+ const f=xsEdit, person=P[f.id]
+ const nick=person?.name||xsDraft.nick
+ const updating=person&&!person.memoryOnly
+ const example=(f.fromDraft?xsDraft.memories:person.memories)[0]
+ const art=updating?person.art:3+f.look
+ showSheet('xs-preview',updating?'分身资料':'确认创建分身',`<div class="row">${avatarFace('a'+art,f.avatarPhoto)}<div><h3>${esc(nick)}</h3><small>本地模拟对话</small></div></div>
+ ${updating?'':avatarChoices(f.look,f.avatarPhoto,'xs-look','xs-avatar-upload')}
+ <div class="xs-piece"><b>会带入的回忆</b><p class="xs-trial">${esc(example.text)}</p></div>
+ ${xsLearningStatus()}
+ ${B('xs-finish',updating?'保存并去单聊':'生成分身',updating?'保存并去单聊':'生成分身','primary')}
+ ${B(f.fromDraft?'xs-draft':'close',f.fromDraft?'返回回忆草稿':'返回',f.fromDraft?'返回回忆草稿':'返回','link xs-continue')}`)
+}
+function xsClean(m){
+ const title=m.title.trim()||xsCopy(m.text.trim()).title
+ const coverId=m.coverId??(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))
+ return {...m,coverId,title,date:m.date.trim(),text:m.text.trim(),question:'你还记得「'+title+'」吗？'}
+}
+function xsSave(makeAvatar,f=makeAvatar?xsEdit:null){
+ const fromDraft=f?.fromDraft??true
+ if(fromDraft&&!xsValidate())return
+ let id=f?.id||xsDraft.target
+ if(!id){
+  id='xs-'+Date.now().toString(36)
+  while(P[id])id+='x'
+  P[id]={...xsLocalAvatar,name:xsDraft.nick,art:String(3+(f?.look??xsDraft.look)),rel:'小拾整理',custom:true,memoryOnly:true,memories:[]}
+ }
+ const person=P[id]
+ if(fromDraft){
+  if(xsDraft.speechNote&&person.custom)person.speechNote=xsDraft.speechNote
+  const combined=person.memories.slice()
+  for(const memory of xsDraft.memories.map(xsClean)){
+   if(!combined.some(m=>m.text===memory.text&&m.date===memory.date))combined.push(memory)
+  }
+  person.memories=xsSaved[id]?.managed?xsOrderTimeline(combined):[...combined.filter(m=>!m.xiaoshi),...xsSorted(combined.filter(m=>m.xiaoshi))]
+ }
+ if(makeAvatar&&person.memoryOnly){
+  Object.assign(person,xsLocalAvatar,{memoryOnly:false,art:String(3+f.look),avatarPhoto:f.avatarPhoto||''})
+  exes.unshift(id)
+ }
+ const saved=xsWrite(id)
+ if(fromDraft){
+  xsAvatarRequested=false;xsAvatarCard=0
+  Object.assign(xsDraft,{nick:person.name,target:id,memories:[],speechNote:'',avatarPicked:false,avatarPhoto:'',look:0})
+  xsRespond('关于'+person.name+'的回忆整理好了。你还可以继续聊。')
+ }
+ memoryId=id
+ if(makeAvatar)xsStartSolo(id)
+ else xsRefreshMemory()
+ toast(saved?(makeAvatar?'已准备好单聊':'回忆已保存'):'这个浏览器无法在刷新后保留资料，本次仍可查看')
+}
+function xsTimelineDate(date){
+ const text=date.trim().replace(/^(?:大概|大约|约莫|约)\s*/,'')
+ const parts=text.match(/^(\d{4})(?:[年./-]\s*(\d{1,2})(?:[月./-]\s*(\d{1,2}))?)?/)
+ if(!parts)return null
+ const season={春:3,夏:6,秋:9,冬:12}[text.match(/^\d{4}年\s*([春夏秋冬])/)?.[1]]
+ return +parts[1]*10000+Number(parts[2]||season||0)*100+Number(parts[3]||0)
+}
+function xsOrderTimeline(items){
+ const dated=items.filter(m=>xsTimelineDate(m.date)!==null)
+ dated.sort((a,b)=>xsTimelineDate(a.date)-xsTimelineDate(b.date))
+ return dated.concat(items.filter(m=>xsTimelineDate(m.date)===null))
+}
+function xsManageMemories(){
+ const id=memoryId, memories=P[id].memories
+ const ordered=xsOrderTimeline(memories)
+ const unknown=memories.filter(m=>xsTimelineDate(m.date)===null)
+ const rows=ordered.map(m=>{
+  const i=memories.indexOf(m), place=unknown.indexOf(m)
+  const controls=(place>0?B('xs-move-up','上移'+m.title,I('ArrowUp',16),'memory-move',i):'')
+   +(place>=0&&place<unknown.length-1?B('xs-move-down','下移'+m.title,I('ArrowDown',16),'memory-move',i):'')
+  return `${place===0?'<h3 class="memory-manage-sub">时间待补</h3>':''}
+  <div class="memory-manage-row">${B('xs-edit','编辑'+m.title,`<b>${esc(m.title)}</b><small>${esc(m.date||'时间待补')}</small>`,'memory-manage-item',i)}
+  <div class="memory-manage-actions">${controls}</div></div>`
+ }).join('')
+ showSheet('xs-manage','管理回忆',`<p class="memory-manage-note">和 ${esc(P[id].name)} 的回忆 · ${memories.length} 段</p>
+ ${rows||'<p class="memory-manage-note">还没有回忆，可以先添加一段。</p>'}
+ ${B('xs-add-memory','新增回忆',I('Plus',18)+'新增回忆','primary cover-primary')}
+ ${B('xs-return-timeline','返回回忆时间线','返回回忆时间线','cover-action')}`)
+}
+function xsEditMemory(i,fromManage=sheetType==='xs-manage'){
+ const original=P[memoryId].memories[i]
+ if(original)coverKey(memoryId,original)
+ xsEdit={id:memoryId,i,fromManage,memory:original?{...original}:{date:'',title:'',text:'',xiaoshi:true,photo:7}}
+ const mode=original?'编辑回忆':'新增回忆'
+ showSheet('xs-edit',mode,`${xsMemoryFields(xsEdit.memory,0)}
+ <p class="memory-manage-note">保存后，这些回忆会留在当前浏览器。</p>
+ ${B('xs-update','保存修改','保存修改','primary cover-primary')}
+ ${original?B('xs-delete','删除这段回忆','删除这段回忆','cover-action cover-danger'):''}
+ ${fromManage?B('xs-manage','返回管理回忆','返回','cover-action'):''}`)
+}
+function xsCommitTimeline(id,items,fromManage,success,removedCover){
+ const timeline=xsOrderTimeline(items)
+ if(!xsWrite(id,true,timeline))return toast('保存失败，浏览器里的原有回忆仍然保留')
+ P[id].memories=timeline
+ if(removedCover)coverDiscard(removedCover)
+ xsRefreshMemory(fromManage)
+ toast(success)
+}
+function xsUpdateMemory(remove=false){
+ const {id,i,memory,fromManage}=xsEdit
+ if(!remove&&!memory.text.trim()){toast('写一点回忆内容再保存');return}
+ const items=P[id].memories.slice(), original=items[i]
+ items.forEach(m=>coverKey(id,m))
+ let removedCover
+ if(remove){
+  if(!original)return
+  removedCover=coverKey(id,original)
+  items.splice(i,1)
+ }else{
+  const edited=xsClean(memory)
+  if(original){
+   if(edited.title===original.title&&edited.text===original.text)edited.question=original.question
+   else{delete edited.reply;edited.edited=true}
+   items[i]=edited
+  }else items.push(edited)
+ }
+ xsCommitTimeline(id,items,fromManage,remove?'回忆已删除':original?'修改已保存':'回忆已添加',removedCover)
+}
+function xsMoveMemory(i,step){
+ const items=P[memoryId].memories.slice()
+ items.forEach(m=>coverKey(memoryId,m))
+ const unknown=items.map((m,index)=>xsTimelineDate(m.date)===null?index:-1).filter(index=>index>=0)
+ const current=unknown.indexOf(i),next=unknown[current+step]
+ if(current<0||next===undefined)return
+ const entry=items[i]
+ items[i]=items[next];items[next]=entry
+ xsCommitTimeline(memoryId,items,true,'顺序已保存')
+}
+
+function xsHandle(action,value){
+ if(xsOnlineBusy&&action==='xs-help')return
+ switch(action){
+ case 'xs-wallet':xsWalletPanel();break
+ case 'xs-wallet-connect':xsConnectWallet();break
+ case 'xs-wallet-disconnect':xsWalletDisconnect();break
+ case 'xs-wallet-retry':xsWalletRetryActions.get(value)?.();break
+ case 'xs-models':xsChooseModel();break
+ case 'xs-set-model':xsSetModel(value);break
+ case 'xs-help':xsHelp(value);break
+ case 'xs-draft':xsDraftSheet();break
+ case 'xs-remove':xsDraft.memories.splice(+value,1);xsRefresh();xsDraftSheet(sheet.scrollTop);break
+ case 'xs-save':xsSave(false);break
+ case 'xs-preview':if(xsValidate())xsPreview(xsDraft.target);break
+ case 'xs-upgrade':xsPreview(value,false);break
+ case 'xs-look':xsEdit.look=+value;xsEdit.avatarPhoto='';xsPreviewSheet();break
+ case 'xs-avatar-upload':
+  avatarStart(xsEdit.look,xsEdit.avatarPhoto,(look,photo)=>Object.assign(xsEdit,{look,avatarPhoto:photo}),xsPreviewSheet);break
+ case 'xs-learning':xsLearningInfo(value);break
+ case 'xs-delete-person':xsConfirmDeletePerson(value);break
+ case 'xs-delete-person-confirm':xsDeletePerson(value);break
+ case 'xs-finish':xsSave(true);break
+ case 'xs-card-confirm':
+  if(+value===xsAvatarCard&&xsValidate())xsSave(true,xsAvatarOptions(xsDraft.target))
+  break
+ case 'xs-edit':xsEditMemory(+value);break
+ case 'xs-manage':xsManageMemories();break
+ case 'xs-add-memory':xsEditMemory(-1,true);break
+ case 'xs-return-timeline':xsReturnTimeline();break
+ case 'xs-move-up':xsMoveMemory(+value,-1);break
+ case 'xs-move-down':xsMoveMemory(+value,1);break
+ case 'xs-update':xsUpdateMemory();break
+ case 'xs-delete':showSheet('xs-delete','删除这段回忆？',`<p class="memory-manage-note">${esc(xsEdit.memory.title)}</p>${B('xs-delete-confirm','确认删除','确认删除','primary cover-primary')}${B('xs-cancel-delete','返回编辑','返回编辑','cover-action')}`);break
+ case 'xs-cancel-delete':xsEditMemory(xsEdit.i,xsEdit.fromManage);break
+ case 'xs-delete-confirm':xsUpdateMemory(true);break
+ }
+}
+
+document.addEventListener('input',e=>{
+ const {id,value,dataset}=e.target
+ if(id==='xs-input')xsText=value
+ if(id==='xs-nick')xsDraft.nick=value
+ if(dataset.xsField){
+  const item=sheetType==='xs-edit'?xsEdit.memory:xsDraft.memories[+dataset.xsIndex]
+  item[dataset.xsField]=value
+ }
+})
+document.addEventListener('change',e=>{
+ if(e.target.id!=='xs-target')return
+ xsDraft.target=e.target.value
+ const nick=P[xsDraft.target]?.name||''
+ if(xsDraft.nick!==nick)Object.assign(xsDraft,{avatarPicked:false,avatarPhoto:'',look:0})
+ xsDraft.nick=nick
+ xsDraftSheet(sheet.scrollTop)
+})
+
+</script>
+<script>
+'use strict'
+
+const coverUrls=new Map()
+const coverWidth=940, coverHeight=400
+const coverFormat='image/jpeg'
+let coverDb, coverEditor=null
+
+function coverKey(id,m){
+ if(m.coverId===undefined)m.coverId=m.xiaoshi?JSON.stringify([m.date,m.title,m.text]):P[id].memories.indexOf(m)
+ return JSON.stringify([id,m.xiaoshi?'memory':'original',m.coverId])
+}
+async function coverDiscard(key){
+ try{
+  await coverTransaction('readwrite',store=>store.delete(key))
+  coverUpdate(key,null)
+  coverRefresh()
+ }catch{
+  // The memory has already been removed from the timeline.
+ }
+}
+function coverDatabase(){
+ return coverDb??=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('wenqianren.memory-covers',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('covers',{keyPath:'key'})
+  request.onsuccess=()=>resolve(request.result)
+  request.onerror=()=>reject(request.error)
+ })
+}
+async function coverTransaction(mode,operation){
+ const db=await coverDatabase()
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('covers',mode)
+  const req=operation(tx.objectStore('covers'))
+  tx.oncomplete=()=>resolve(req.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+function coverUpdate(key,blob){
+ const previous=coverUrls.get(key)
+ if(previous)URL.revokeObjectURL(previous)
+ if(blob)coverUrls.set(key,URL.createObjectURL(blob))
+ else coverUrls.delete(key)
+}
+function coverRefresh(){
+ document.querySelectorAll('[data-cover-image]').forEach(img=>{
+  const url=coverUrls.get(img.dataset.coverImage)
+  if(url)img.src=url
+  else img.removeAttribute('src')
+  img.hidden=!url
+  img.parentElement.classList.toggle('has-cover',!!url)
+ })
+ document.querySelectorAll('[data-cover-controls]').forEach(box=>{
+  const button=box.querySelector('button')
+  const label=coverUrls.has(box.dataset.coverControls)?'更换封面':'添加封面'
+  button.textContent=label
+  button.setAttribute('aria-label',label)
+  if(button.hasAttribute('title'))button.title=label
+ })
+}
+async function coverLoad(){
+ try{
+  const records=await coverTransaction('readonly',store=>store.getAll())
+  records.forEach(record=>coverUpdate(record.key,new Blob([record.bytes],{type:coverFormat})))
+  coverRefresh()
+ }catch{
+  // The existing timeline remains usable where browser storage is unavailable.
+ }
+}
+function coverPicture(id,m,frame,placeholder,style=''){
+ const key=coverKey(id,m)
+ const url=coverUrls.get(key)
+ return `<span class="${frame} memory-cover${url?' has-cover':''}"${style?' style="'+style+'"':''}>
+ ${placeholder}<img data-cover-image="${esc(key)}" alt="回忆封面"${url?' src="'+esc(url)+'"':' hidden'}></span>`
+}
+function coverControls(id,i){
+ const key=coverKey(id,P[id].memories[i])
+ const label=coverUrls.has(key)?'更换封面':'添加封面'
+ return `<div class="cover-controls" data-cover-controls="${esc(key)}">${B('cover-edit',label,label,'cover-action',i)}</div>`
+}
+function coverReset(){
+ if(coverEditor?.source)URL.revokeObjectURL(coverEditor.source)
+ coverEditor=null
+}
+function coverBack(){
+ const {id,i}=coverEditor
+ coverReset()
+ coverShowMemory(id,i)
+}
+function coverMenu(id,i){
+ coverReset()
+ const m=P[id].memories[i]
+ const key=coverKey(id,m)
+ const existing=coverUrls.has(key)
+ coverEditor={id,i,key}
+ showSheet('cover-menu',existing?'更换封面':'添加封面',`
+ <input type="file" id="cover-file" accept="image/*" hidden>
+ ${B('cover-pick','从相册导入',I('Upload',18)+'从相册导入','primary cover-primary')}
+ <button type="button" class="cover-ai" disabled aria-label="AI 生成，待接入">${I('Sparkles',17)}<span>AI 生成</span><small>待接入</small></button>
+ ${existing?B('cover-remove','移除封面','移除封面','cover-action cover-danger'):''}
+ ${B('cover-back','返回回忆','返回回忆','cover-action')}`)
+}
+async function coverPick(file){
+ if(!file||!coverEditor)return
+ if(file.size>25*1024*1024){toast('请选择 25 MB 以内的图片');return}
+ const editor=coverEditor
+ if(editor.source)URL.revokeObjectURL(editor.source)
+ const source=URL.createObjectURL(file)
+ editor.source=source
+ const photo=new Image()
+ photo.src=source
+ try{await photo.decode()}
+ catch{
+  if(coverEditor===editor&&editor.source===source)toast('这张图片无法打开，可以换一张 JPG、PNG 或 WebP。')
+  return
+ }
+ if(coverEditor!==editor||editor.source!==source)return
+ Object.assign(editor,{photo,zoom:1,x:0,y:0})
+ showSheet('cover-crop','预览裁切',`
+ <canvas class="cover-canvas" id="cover-canvas" width="${coverWidth}" height="${coverHeight}" tabindex="0" aria-label="裁切预览，拖动或按方向键调整照片位置"></canvas>
+ <label class="cover-zoom">缩放<input id="cover-zoom" type="range" min="100" max="250" value="100" aria-label="缩放封面"></label>
+ <p class="cover-hint">拖动图片调整显示位置。</p>
+ ${B('cover-save','用作封面','用作封面','primary cover-primary')}
+ ${B('cover-repick','重新选择图片','重新选择图片','cover-action')}${B('cover-back','取消裁切','取消','cover-action')}`)
+ coverBindCrop(editor)
+}
+function paintCroppedPhoto(canvas,e){
+ const {width:coverWidth,height:coverHeight}=canvas
+ const w=e.photo.naturalWidth,h=e.photo.naturalHeight
+ const scale=Math.max(coverWidth/w,coverHeight/h)*e.zoom
+ const dw=w*scale,dh=h*scale
+ const maxX=Math.max(0,(dw-coverWidth)/2),maxY=Math.max(0,(dh-coverHeight)/2)
+ e.x=Math.min(maxX,Math.max(-maxX,e.x))
+ e.y=Math.min(maxY,Math.max(-maxY,e.y))
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#fffaf8'
+ ctx.fillRect(0,0,coverWidth,coverHeight)
+ ctx.drawImage(e.photo,(coverWidth-dw)/2+e.x,(coverHeight-dh)/2+e.y,dw,dh)
+}
+function coverBindCrop(editor,canvas=$('#cover-canvas'),slider=$('#cover-zoom')){
+ const paint=()=>paintCroppedPhoto(canvas,editor)
+ slider.oninput=e=>{editor.zoom=+e.target.value/100;paint()}
+ let drag
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||drag)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+  canvas.setPointerCapture(e.pointerId)
+ }
+ canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const bounds=canvas.getBoundingClientRect()
+  editor.x+=(e.clientX-drag.x)*canvas.width/bounds.width
+  editor.y+=(e.clientY-drag.y)*canvas.height/bounds.height
+  drag.x=e.clientX;drag.y=e.clientY
+  paint()
+ }
+ canvas.onlostpointercapture=()=>{drag=null}
+ canvas.onkeydown=e=>{
+  const moves={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]}
+  const move=moves[e.key]
+  if(!move)return
+  e.preventDefault()
+  editor.x+=move[0];editor.y+=move[1]
+  paint()
+ }
+ paint()
+}
+async function coverCommit(remove=false){
+ const editor=coverEditor
+ if(!editor||editor.busy)return
+ editor.busy=true
+ const button=$(`[data-act="${remove?'cover-remove-confirm':'cover-save'}"]`)
+ button.disabled=true
+ try{
+  const blob=remove?null:await new Promise(resolve=>$('#cover-canvas').toBlob(resolve,coverFormat,.88))
+  if(!remove&&!blob)throw new Error('Could not encode cover')
+  const bytes=blob?await blob.arrayBuffer():null
+  await coverTransaction('readwrite',store=>remove?store.delete(editor.key):store.put({key:editor.key,bytes}))
+  coverUpdate(editor.key,blob)
+  coverRefresh()
+  if(coverEditor===editor){
+   coverBack()
+   toast(remove?'封面已移除':'封面已保存')
+  }
+ }catch{
+  if(coverEditor===editor){
+   button.disabled=false
+   editor.busy=false
+   toast('这次未能保存封面，请检查浏览器存储后重试。')
+  }
+ }
+}
+function coverHandle(action,value){
+ switch(action){
+  case 'cover-edit':coverMenu(memoryId,+value);break
+  case 'cover-pick':$('#cover-file').click();break
+  case 'cover-repick':coverMenu(coverEditor.id,coverEditor.i);$('#cover-file').click();break
+  case 'cover-back':coverBack();break
+  case 'cover-save':coverCommit();break
+  case 'cover-remove':
+   showSheet('cover-remove','移除这张封面？',`
+   ${B('cover-remove-confirm','确认移除','确认移除','primary cover-primary')}
+   ${B('cover-back','取消移除','取消','cover-action')}`);break
+  case 'cover-remove-confirm':coverCommit(true);break
+ }
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='cover-file'){
+  const file=e.target.files[0]
+  e.target.value=''
+  coverPick(file)
+ }
+})
+
+</script>
+<script>
+'use strict'
+
+let avatarEditor=null
+const avatarLabels=['蓝色','绿色','粉色']
+
+function avatarFace(art,photo,online=false){
+ const imported=typeof photo==='string'&&/^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(photo)
+ return `<span class="av ${imported?'avatar-photo':art}${online?' online':''}" aria-hidden="true">${imported?`<img src="${esc(photo)}" alt="">`:''}</span>`
+}
+function avatarChoices(look,photo,cartoon,upload){
+ return `<div class="appearance avatar-choices">${avatarLabels.map((name,i)=>B(cartoon,name,avatarFace('a'+(3+i)),!photo&&i===look?'on':'',i)).join('')}
+ ${B(upload,'从相册导入头像',photo?avatarFace('',photo):`<span class="avatar-import">${I('Plus',22)}</span>`,photo?'on':'')}</div>`
+}
+function avatarRelease(){
+ if(avatarEditor?.source)URL.revokeObjectURL(avatarEditor.source)
+ avatarEditor=null
+}
+function avatarExit(){
+ if(!avatarEditor)return
+ const back=avatarEditor.back
+ avatarRelease()
+ back()
+}
+function avatarStart(look,photo,apply,back,choose=false){
+ avatarRelease()
+ avatarEditor={look,photo,apply,back,choose}
+ if(choose)avatarChoose()
+ else avatarUpload()
+}
+function avatarChoose(){
+ const e=avatarEditor
+ showSheet('avatar-choose','换头像',`${avatarChoices(e.look,e.photo,'avatar-cartoon','avatar-upload')}
+ ${B('avatar-back','取消换头像','取消','cover-action')}`)
+}
+function avatarUpload(){
+ showSheet('avatar-file','导入头像',`<input type="file" id="avatar-file" accept="image/*" hidden>
+ ${B('avatar-file-pick','从相册选择图片',I('Upload',18)+'从相册选择图片','primary cover-primary')}
+ ${B('avatar-back','取消换头像','取消','cover-action')}`)
+ $('#avatar-file').click()
+}
+async function avatarRead(file){
+ const e=avatarEditor
+ if(!e||!file)return
+ if(file.size>25*1024*1024){toast('请选择 25 MB 以内的图片');return}
+ if(e.source)URL.revokeObjectURL(e.source)
+ const url=URL.createObjectURL(file), photo=new Image()
+ e.source=url;photo.src=url
+ try{await photo.decode()}
+ catch{if(avatarEditor===e&&e.source===url)toast('这张图片无法打开，请换一张图片');return}
+ if(avatarEditor!==e||e.source!==url)return
+ Object.assign(e,{photo,zoom:1,x:0,y:0})
+ showSheet('avatar-crop','裁切头像',`
+ <canvas class="cover-canvas avatar-canvas" id="avatar-canvas" width="256" height="256" tabindex="0" aria-label="圆形头像预览，拖动或按方向键调整位置"></canvas>
+ <label class="cover-zoom">缩放<input id="avatar-zoom" type="range" min="100" max="250" value="100" aria-label="缩放头像"></label>
+ <p class="cover-hint">拖动图片，圆形区域就是最终头像。</p>
+ ${B('avatar-save','用作头像','用作头像','primary cover-primary')}
+ ${B('avatar-upload','重新选图','重新选图','cover-action')}${B('avatar-back','取消裁切','取消','cover-action')}`)
+ coverBindCrop(e,$('#avatar-canvas'),$('#avatar-zoom'))
+}
+function avatarConfirm(look,photo){
+ const {apply,back}=avatarEditor
+ avatarRelease()
+ apply(look,photo)
+ back()
+}
+function avatarHandle(action,value){
+ switch(action){
+ case 'avatar-cartoon':avatarConfirm(+value,'');break
+ case 'avatar-upload':avatarUpload();break
+ case 'avatar-file-pick':$('#avatar-file').click();break
+ case 'avatar-back':avatarExit();break
+ case 'avatar-save':avatarConfirm(avatarEditor.look,$('#avatar-canvas').toDataURL('image/jpeg',.88));break
+ }
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='avatar-file')return
+ const file=e.target.files[0]
+ e.target.value=''
+ avatarRead(file)
+})
 
 </script>
 <script>
@@ -860,21 +1941,28 @@ const $ = s=>document.querySelector(s)
 const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon = (name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 const btn=(action,title,content,cls='plain',arg='')=>`<button type="button" class="${cls}" data-act="${action}" data-id="${esc(arg)}" title="${esc(title)}" aria-label="${esc(title)}">${content}</button>`
+const I=icon, B=btn
 const chat=$('#messages'),stream=$('#stream'),input=$('#input'),dialog=$('#dialog'),picker=$('.picker')
+const sheet=dialog, xsDesktop=$('#xs-desktop')
+const acheDesktop=$('#ache-desktop')
 const preset=[
- {name:'林夏',rel:'大学初恋',trait:'毒舌派',art:0,
+ {name:'林夏',rel:'大学初恋',art:0,
  memories:[['2020.09','第一次见面','开学第一天，你把学生证落在食堂，我追了半个校园才还给你。','还记得我们第一次见面吗？'],['2021.06','图书馆的雨夜','你带了两把伞来接我，明明绕了半个学校，非说是顺路。','你还记得图书馆那场雨吗？'],['2023.06','毕业那天','我们都在等对方先说别走。车门关上之前，谁也没开口。','如果当时有人先开口呢？']]},
- {name:'阿哲',rel:'异地恋',trait:'理性派',art:1,
+ {name:'阿哲',rel:'异地恋',art:1,
  memories:[['2023.10','第一张车票','第一次坐四个小时的车见你，见面却只来得及吃一碗面。','你还记得我们第一次见面吗？'],['2024.01','周五晚九点','你把手机靠在水杯上，我们就这么隔着屏幕看了一场雨。','想聊聊那段周五视频的日子。'],['2024.08','五分钟的电话','每天一小时的通话渐渐缩成五分钟。我们都说最近忙。','我们是怎么走散的？']]},
- {name:'小满',rel:'上一任',trait:'温柔派',art:2,
+ {name:'小满',rel:'上一任',art:2,
  memories:[['2025.03','第一次心动','去公园野餐，你带了两只橘子，说那是口袋里的小太阳。','当时为什么喜欢我？'],['2025.09','海边的日落','错过了夕阳，你把一只橘子举到我眼前。海浪声里有我们的笑。','你记得海边的日落吗？'],['2026.04','最后一次散步','送你走到路口，红灯变了三次，我们终于说了再见。','我想好好告别。']]}
 ]
-const people={me:{name:'小鱼',art:'me'},partner:{name:'小宇',trait:'我的现任',art:'partner'},che:{name:'阿澈',trait:'小宇的前任',art:3}}
-const members=['0','1','2']
+const people={me:{name:'小鱼',art:'me'},partner:{name:'小宇',trait:'我的现任',art:'partner'},che:{name:'阿澈',rel:'小宇的前任',art:3,memories:[],opening:acheOpening}}
+const presetMembers=['0','1','2']
+const exes=[...presetMembers]
+let members=[...presetMembers]
+const fromDesktopMemory=([date,title,text,question])=>({date,title,text,question})
+const P=Object.fromEntries(preset.map((p,i)=>[String(i),{...p,memories:p.memories.map(fromDesktopMemory)}]))
 const pair=['partner','0','che']
 const rooms={group:'前任团聊',duo:'情侣调解室'}
 const person=id=>people[id]||preset[Number(id)]
-const avatar=(id,online=false)=>`<span class="av ${['me','partner'].includes(id)?id:'a'+person(id).art} ${online?'online':''}" aria-hidden="true"></span>`
+const avatar=(id,online=false)=>avatarFace(['me','partner'].includes(id)?id:'a'+person(id).art,person(id).avatarPhoto,online)
 const paired=id=>id==='duo'
 const isSolo=id=>!(id in rooms)
 const title=id=>rooms[id]||person(id).name
@@ -889,17 +1977,28 @@ const scripts={
 const question='你们说，跟我谈恋爱最累的地方是什么？'
 const conflict='小宇，你每次隔好几个小时才回消息，我真的很难受。'
 const starts=Scripted.starts
+const isPresetGroup=cast=>cast.join(',')===presetMembers.join(',')
+function groupReplies(cast,text,turn=0,prev='',seen=[],target=''){
+ const scripted=Scripted.group(text,turn,prev,seen,!target&&isPresetGroup(cast))
+ return cast.map(by=>{
+  const p=person(by)
+  return p.custom?customReply(p,text,turn,seen,prev):scripted[Number(by)]
+ })
+}
 function seed(id){
  const q=id==='group'?question:conflict
  const t=new Date(Date.now()-4*60000).toTimeString().slice(0,5)
  if(isSolo(id))return [{by:id,text:starts[id]||person(id).opening,t}]
- return [{by:'me',text:q,t},...Scripted[id](q,0,'').map((text,i)=>({by:roster(id)[i],text,t}))]
+ const cast=roster(id)
+ const replies=id==='group'?groupReplies(cast,q):Scripted.duo(q,0,'')
+ return [{by:'me',text:q,t},...replies.map((text,i)=>({by:cast[i],text,t}))]
 }
-let active='group', stage='单身中', guide=false, currentModal='', toastTimer
+let active='xiaoshi', stage='单身中', guide=false, currentModal='', sheetType='', memoryId='0', toastTimer, groupCandidate='', acheFromDuo=false
 const chats={}, drafts={}, pages={}, pending={}
-const online=window.DeepTalk, failures=new Map()
-const mobileLink='<a style="color:inherit;text-decoration:underline" href="http://127.0.0.1:32179/desktop/">打开 DeepSeek 版</a>'
-$('footer').innerHTML=online?online.footer:'离线演示 · '+mobileLink
+const savedAcheChat=acheReadChat('desktop')
+if(savedAcheChat.length)chats.che=savedAcheChat
+const acheConsentKey='wenqianren.ache.desktop.consent'
+let acheConsentInMemory='new', acheReturnRoom='duo', achePendingTopic=''
 function messages(id=active){return chats[id]??=seed(id)}
 function toast(s){
  const t=dialog.open?$('#d-note'):$('#toast')
@@ -910,9 +2009,11 @@ function nav(){
  const pos=$('.nav-inner')?.scrollTop||0
  $('#nav').innerHTML=`<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjAlIiB5MT0iMCUiIHgyPSI5MCUiIHkyPSI5MCUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZjgzOTAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmYzNlNjkiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHBhdGggZD0iTTI0IDEwQzE5LjYgMy4xIDguNSAzLjMgNCAxMC42Yy01LjUgOC45IDEuMSAxOSA4IDI0LjhsLTEuNyA2LjFjLS4zIDEuMS42IDEuOCAxLjcgMS41bDguMy0yLjljMy4xIDEuOSA0IDIuMSA2LjMuNkMzNiAzNS4yIDUwIDIxLjYgNDQuMSAxMS4zIDM5LjcgMy4zIDI5IDIuOCAyNCAxMFoiIGZpbGw9InVybCgjYykiLz4KPGcgZmlsbD0id2hpdGUiPjxjaXJjbGUgY3g9IjE0LjkiIGN5PSIyMS44IiByPSIyLjM1Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyMS44IiByPSIyLjM1Ii8+PGNpcmNsZSBjeD0iMzMuMSIgY3k9IjIxLjgiIHI9IjIuMzUiLz48L2c+PC9zdmc+Cg==" alt="">问前任${btn('hide-nav','收起菜单',icon('X'),'plain mobile')}</div>
  <div class="nav-inner"><h3 class="nav-label">聊天室</h3>
+ ${btn('room','和小拾聊聊',icon('Sparkles',23)+'和小拾聊聊',`room ${active==='xiaoshi'?'active':''}`,'xiaoshi')}
  ${Object.entries(rooms).map(([id,name])=>btn('room',name,icon(id==='group'?'MessagesSquare':'HeartHandshake',23)+name,`room ${active===id?'active':''}`,id)).join('')}
- <div class="rule"></div><h3 class="nav-label">我的前任 <span>${preset.length}</span></h3>
- ${preset.map((p,i)=>btn('room','和'+p.name+'单聊',avatar(String(i),true)+`<span class="who"><b>${esc(p.name)}</b><small>${esc(p.rel)}</small></span>`,`person ${active===String(i)?'active':''}`,i)).join('')}
+ ${btn('ache-entry','现任的前任',icon('MessageCircleHeart',23)+'<span class="who"><b>现任的前任</b><small>阿澈 · 小宇的前任</small></span>',`room ${active==='che'||active==='ache'?'active':''}`)}
+ <div class="rule"></div><h3 class="nav-label">我的前任 <span>${exes.length}</span></h3>
+ ${exes.map(id=>btn('room','和'+P[id].name+'单聊',avatar(id,true)+`<span class="who"><b>${esc(P[id].name)}</b><small>${esc(P[id].rel)}</small></span>`,`person ${active===id?'active':''}`,id)).join('')}
  ${btn('create','创建前任分身',icon('Plus',18)+'创建前任分身','add')}</div>
  <div class="profile">${btn('stage','情感阶段',avatar('me')+`<span class="who"><b>小鱼</b><small>${stage} ${icon('ChevronDown',13)}</small></span>`,'')+btn('settings','设置',icon('Settings',21))}</div>`
  $('.nav-inner').scrollTop=pos
@@ -927,49 +2028,60 @@ const doodles=`<svg class="doodles" viewBox="0 0 536 134" fill="none" aria-hidde
 </g></svg>`
 function head(){
  const id=active,single=isSolo(id),group=id==='group',p=person(id)
- const sub=group?'3 位 AI 前任在线':single?`AI 分身 · ${esc(p.trait)}`:'4 人群聊 · 双方前任参与'
- const art=group?`<div class="art">${doodles}<div class="trio"></div></div>`:`<div class="cast ${single?'':'pairs'}">${(single?[id]:['0','me','partner','che']).map(x=>avatar(x)).join('')}</div>`
+ const modelSlot=$('#chat-model-slot')
+ modelSlot.hidden=!single&&!group
+ if(!modelSlot.hidden)modelSlot.innerHTML=xsChatModelButton()
+ const sub=group?members.length+' 位 AI 前任在线':id==='che'?acheRole:single?'AI 分身':'4 人群聊 · 双方前任参与'
+ const art=group&&isPresetGroup(members)?`<div class="art">${doodles}<div class="trio"></div></div>`:`<div class="cast ${single?'':'pairs'}">${(group?members:single?[id]:[pair[1],'me','partner','che']).map(x=>avatar(x)).join('')}</div>`
  const name=esc(title(id))
  document.title='问前任 · '+title(id)
  $('#head').className=group?'':single?'solo':'pair'
  $('#head').style.setProperty('--tone',['#ffdfdf','#ffeec4','#ede1ff'][p?.art%3]||'#fff1ee')
  $('#head').innerHTML=`<div class="head-inner">${btn('nav','打开菜单',icon('Menu',22),'mobile plain')}<div class="head-title"><h1>${name}${group?'<svg class="accents" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M7 4l-1 9M21 7l-7 10M28 21l-9 2"/></svg>':''}</h1>
  ${btn('members','查看成员',`<span class="dot"></span>${sub}${icon('ChevronRight',14)}`,'sub')}</div>${art}
- <div class="header-actions">${single?btn('memory','回忆时间线',icon('BookHeart',19)+'<span>回忆时间线</span>','timeline-btn',id):''}
+ <div class="header-actions">${id==='che'&&acheFromDuo?btn('room','返回调解室',icon('ArrowLeft',18)+'<span>返回调解室</span>','timeline-btn','duo'):
+  single&&id!=='che'?btn('memory','回忆时间线',icon('BookHeart',19)+'<span>回忆时间线</span>','timeline-btn',id):''}
  ${btn('history','聊天记录',icon('History',21),'round')+btn('more','更多选项',icon('Ellipsis',22),'round')}</div></div>`
  input.placeholder=group?'有什么想问前任们的？':single?`和${p.name}说说心里话…`:'说说你们遇到的矛盾…'
  $('[data-act=mention]').hidden=single
 }
 function suggestions(){
  const id=active
+ if(id==='xiaoshi')return
+ if(id==='che'){
+  $('#suggest').innerHTML=acheQuestions.map(q=>btn('ask',q,icon('MessageCircleHeart',17)+esc(q),'chip',q)).join('')
+  return
+ }
  const list=scripts[isSolo(id)?(person(id).custom?'custom':guide?'healing':'solo'):id]
  const offset=(pages[id]||0)*3%list.length
  $('#suggest').innerHTML=list.slice(offset,offset+3).map((q,i)=>btn('ask',q,icon(['MessageCircleHeart','Sparkles','Lightbulb'][i],17)+esc(q),'chip',q)).join('')+btn('shuffle','换一换',icon('RefreshCw',15)+'换一换','reload')
 }
-function renderMessage({by,text},i,animate=false){
+function renderMessage(message,i,animate=false){
+ const {by,text,loading,notice}=message
+ if(notice)return `<p class="group-notice" data-index="${i}">${esc(text)}</p>`
  const own=by==='me',p=person(by)
- const trait=active==='duo'&&by==='0'?'我的前任':p.trait
- const content=esc(text)
+ const content=loading?'<span class="typing" aria-label="正在输入"><i></i><i></i><i></i></span>':esc(text)
+ if(paired(active)&&by!=='me'&&by!=='partner'){
+  const role=by==='che'?'对方的前任':'我的前任'
+  return `<article class="duo-interjection" data-index="${i}"><div class="duo-speaker">${esc(p.name)} · ${role}</div><p>${content}</p>${xsWalletRetryControls(message)}</article>`
+ }
  return `<article class="msg ${own?'mine':''} ${animate?'new':''}" data-index="${i}">${own?avatar(by):btn('person',p.name,avatar(by),'sender',by)}
- <div class="msg-info">${own?'':`<div class="meta"><b>${esc(p.name)}</b><span class="tag t${p.art==='partner'?4:p.art%4}">${esc(trait)}</span></div>`}<div class="bubble">${content}</div></div></article>`
+ <div class="msg-info">${own?'':`<div class="meta"><b>${esc(p.name)}</b>${by==='partner'?'<span class="tag t4">我的现任</span>':''}</div>`}<div class="bubble">${content}</div>${xsWalletRetryControls(message)}</div></article>`
 }
 function draw(scroll=true,animate=false){
  const list=messages()
+ const loading=pending[active]?.[0]
  const len=list.length
- chat.innerHTML=list.map((m,i)=>(!i||m.divide?`<time class="time">今天　${esc(m.t)}</time>`:'')+renderMessage(m,i,animate&&i===len-1)).join('')
- if(isSolo(active)&&len===1){
+ chat.innerHTML=list.map((m,i)=>(!i||m.divide?`<time class="time">今天　${esc(m.t)}</time>`:'')+renderMessage(m,i,animate&&i===len-1)).join('')+(loading?renderMessage({by:loading.by,loading:true},len):'')
+ if(isSolo(active)&&len===1&&person(active).memories.length){
    const p=person(active)
    const signs=[['Coffee','CloudRain','Heart'],['MapPin','Moon','Clock3'],['Flower2','Waves','Sun']][Number(active)]||['MessageCircleHeart','BookHeart','Heart']
-   const cards=p.memories.map(([date,label,desc],i)=>btn('revisit','聊聊'+label,`<span>${icon(signs[i],21)}${esc(date)}</span><b>${esc(label)}</b><small>${esc(desc)}</small><em>聊聊这一刻 ${icon('ArrowRight',14)}</em>`,'flash',active+'-'+i)).join('')
+   const cards=p.memories.map(([date,label,desc],i)=>btn('revisit','聊聊'+label,`<span>${icon(signs[i%signs.length],21)}${esc(date||'时间待补')}</span><b>${esc(label)}</b><small>${esc(desc)}</small><em>聊聊这一刻 ${icon('ArrowRight',14)}</em>`,'flash',active+'-'+i)).join('')
    chat.insertAdjacentHTML('beforeend',`<section class="recollections"><h3>${icon('History',17)}想回到哪个瞬间？</h3><div>${cards}</div></section>`)
  }
- if(online&&failures.has(active)){
-  const problem=failures.get(active)
-  chat.insertAdjacentHTML('beforeend',online.errorHTML(esc(problem.message)))
-  chat.querySelector('[data-retry]').onclick=()=>fetchReplies(problem.job)
- }
  const send=$('.send')
- send.innerHTML=icon('Send',18)+'发送'
+ send.disabled=!!loading
+ send.innerHTML=loading?'回复中':icon('Send',18)+'发送'
  if(scroll)bottom()
  updateLatest()
 }
@@ -979,72 +2091,178 @@ function resetInput(){
  input.style.height=''
  if(input.scrollHeight>input.clientHeight+1)input.style.height=input.scrollHeight+'px'
 }
+function drawXsDesktop(){
+ xsDesktop.innerHTML=`<header class="xs-desktop-bar">
+ ${btn('nav','打开菜单',icon('Menu',22),'mobile plain')}
+ <span class="xs-desktop-label">小拾</span>
+ ${btn('xs-memories','回忆时间线',icon('BookHeart',17)+'回忆时间线','xs-history')}</header>
+ <div class="xs-workspace">
+ <div class="xs-intro"><span class="xs-face">${icon('Sparkles',25)}</span><h1>和小拾聊聊</h1><p>从一件小事说起，我帮你把往事整理成回忆线。</p></div>
+ <div id="xs-log" role="log" aria-label="与小拾的对话" aria-live="polite">${xsBubbles()}</div>
+ <div class="xs-entry">
+ <div class="xs-actions"><div id="xs-actions" class="xs-actions">${xsActions()}</div>${xsModelButton()}</div>
+ <p id="xs-online-status" class="note" role="status" hidden></p>
+ <div id="xs-wallet-hint" class="wallet-send-hint" hidden></div>
+ <form class="xs-compose" id="xs-form">
+ <textarea id="xs-input" rows="2" maxlength="800" enterkeyhint="send" placeholder="说说你想起的那件事…" aria-label="给小拾发消息">${esc(xsText)}</textarea>
+ <button class="go" aria-label="发送给小拾">${icon('ArrowUp',20)}</button>
+ </form></div></div>`
+ resizeXsInput()
+ xsPaintOnline()
+ const log=$('#xs-log');log.scrollTop=log.scrollHeight
+}
+function resizeXsInput(){
+ const field=$('#xs-input')
+ field.style.height=''
+ if(field.scrollHeight>field.clientHeight)field.style.height=field.scrollHeight+'px'
+}
 function openRoom(id){
- drafts[active]=input.value;active=String(id)
- hideNav();closeModal();closePicker();nav();head();suggestions()
+ if(id==='che'&&acheConsent()!=='approved')return acheEntry()
+ if(xsDeleted(id))return toast('这位分身已删除')
+ if(id==='duo'&&!pair[1])return toast('先创建一位前任分身')
+ if(active!=='ache'&&!xsDeleted(active))drafts[active]=input.value
+ active=String(id)
+ $('#chat-wallet-hint').hidden=true
+ hideNav();closeModal();closePicker();nav()
+ const isAssistant=active==='xiaoshi'
+ const isConsent=active==='ache'
+ xsDesktop.hidden=!isAssistant
+ acheDesktop.hidden=!isConsent
+ for(const panel of [$('#head'),stream,$('#bottom')])panel.hidden=isAssistant||isConsent
+ if(isConsent){
+  document.title='问前任 · 现任的前任'
+  drawAchePage()
+  return
+ }
+ if(isAssistant){
+   document.title='问前任 · 和小拾聊聊'
+   drawXsDesktop()
+   return
+ }
+ head();suggestions()
  input.value=drafts[active]||'';resetInput()
  draw(false)
  stream.scrollTop=messages().length>seed(active).length?stream.scrollHeight:0
  updateLatest()
 }
-function fetchReplies(job){
- const {id,payload,local}=job
- pending[id]?.abort()
- failures.delete(id)
- if(active===id)draw()
- pending[id]=Scripted.deliver({
-  offline:!online,
-  load:signal=>online?online.generate(payload,signal):local,
-  push:row=>{
-   const keep=stream.scrollHeight-stream.scrollTop-stream.clientHeight<92
-   messages(id).push({...row,t:now()})
-   if(active===id)draw(keep,true)
-  },
-  fail:error=>{
-   failures.set(id,{job,message:error.message})
-   if(active===id)draw()
-  }
- })
+function acheConsent(){
+ try{
+  const stored=localStorage.getItem(acheConsentKey)
+  if(['pending','approved','declined'].includes(stored))return stored
+ }catch{}
+ return acheConsentInMemory
 }
-function ask(raw,typed=false){
+function setAcheConsent(status){
+ acheConsentInMemory=status
+ try{localStorage.setItem(acheConsentKey,status)}catch{}
+}
+function drawAchePage(){
+ const consent=acheConsent()
+ const status={
+  new:'和阿澈单聊前，需要先征得小宇同意。',
+  pending:'等待小宇同意 · 模拟',
+  approved:'小宇已同意 · 模拟',
+  declined:'小宇暂时不同意 · 模拟'
+ }[consent]
+ const actions={
+  new:btn('ache-request','发送模拟请求',icon('MessageCircleHeart',18)+'发送模拟请求','primary'),
+  pending:btn('ache-approve','模拟小宇同意','模拟小宇同意','primary')+
+   btn('ache-decline','模拟小宇暂不同意','模拟小宇暂不同意','cover-action'),
+  approved:btn('ache-continue','和阿澈聊聊',icon('MessageCircleHeart',18)+'和阿澈聊聊','primary'),
+  declined:btn('ache-request','重新发送模拟请求','重新发送模拟请求','cover-action')+
+   btn('room','返回调解室','返回调解室','cover-action','duo')
+ }[consent]
+ acheDesktop.innerHTML=`<header class="ache-desktop-header">
+ ${btn('nav','打开菜单',icon('Menu',22),'mobile plain')}
+ ${btn('ache-back','返回',icon('ArrowLeft',20),'round')}
+ <h1 id="ache-desktop-title">现任的前任</h1></header>
+ <div class="ache-desktop-card"><div class="row">${avatar('che')}<div><h2>阿澈</h2><small>${acheRole}</small></div></div>
+ <p class="ache-desktop-status" role="status">${status}</p>
+ <p class="note">此流程为模拟，不会联系小宇。</p>
+ <div class="ache-desktop-actions">${actions}
+ ${chats.che?.some(message=>message.by==='me')?btn('ache-history','阿澈的聊天记录',icon('History',18)+'阿澈的聊天记录','cover-action'):''}</div></div>`
+}
+function acheEntry(){
+ if(active==='ache')return
+ acheReturnRoom=active==='che'&&acheConsent()!=='approved'?'duo':active
+ const lastTurn=chats.duo?.slice(1).findLast(message=>message.by==='me')
+ achePendingTopic=active==='duo'?(input.value.trim()||lastTurn?.text||''):''
+ openRoom('ache')
+}
+function acheContinue(){
+ if(acheConsent()!=='approved')return
+ if(achePendingTopic)return modal('ache-topic','和阿澈单聊',acheTopicChoices(achePendingTopic))
+ openAche()
+}
+function openAche(topic=''){
+ if(acheConsent()!=='approved')return acheEntry()
+ acheFromDuo=acheReturnRoom==='duo'
+ achePendingTopic=''
+ openRoom('che')
+ if(topic){
+  const draft=[input.value,topic].filter(Boolean).join('\n')
+  if(draft.length>input.maxLength)return toast('阿澈的草稿空间不足，这次没有带入话题')
+  input.value=draft
+  resetInput()
+ }
+}
+async function respond(id){
+ const queue=pending[id]
+ if(!queue?.length)return
+ const m=queue[0]
+ if(m.model){
+  const result=await xsPersonaReply(m.model,P[m.by]||person(m.by),isSolo(id)?'solo':id,messages(id),m.by,by=>person(by)?.name||'参与者',m.text)
+  if(pending[id]!==queue)return
+  if(queue[0]!==m){
+   if(queue.length)respond(id)
+   return
+  }
+  xsWalletApplyReply(m,result,()=>{
+   if(id==='che')acheSaveChat('desktop',messages(id))
+   if(active===id)draw(false)
+  })
+  if(result.error&&active===id)toast(result.error)
+ }
+ const keep=stream.scrollHeight-stream.scrollTop-stream.clientHeight<92
+ queue.shift()
+ messages(id).push(m)
+ if(id==='che')acheSaveChat('desktop',messages(id))
+ if(active===id)draw(keep,true)
+ if(queue.length)setTimeout(()=>{if(pending[id]===queue)respond(id)},980)
+}
+function ask(raw,typed=false,moment=null){
  const text=raw.trim(),id=active
+ if(id==='che'&&acheConsent()!=='approved')return acheEntry()
+ if(!xsRequireWallet('chat-wallet-hint',input,raw))return
  if(!text){input.focus();toast('先写下你想问的话吧');return}
+ if(pending[id]?.length){toast('等大家说完再继续吧');return}
+ if(id==='group'&&!members.length)return toast('请先添加一位分身')
  const list=messages(),past=list.filter(m=>m.by==='me'),n=past.length,prev=past.at(-1)?.text||''
  const t=now()
  const cast=roster(id)
- const target=cast.find(x=>text.startsWith('@'+person(x).name))||(id==='group'?Scripted.addressee(text,cast,person):undefined)
- const prompt=target&&text.startsWith('@')?text.slice(person(target).name.length+1).trim():text
- if(!prompt)return toast('写下想问的话吧')
- const silent=Scripted.quiet(prompt,list)
- if(!silent&&online&&!online.allow(cast,person))return
- const history=list.slice()
+ const mentioned=id==='group'?groupMention(text):''
+ if(mentioned&&!cast.includes(mentioned)){toast('这位分身已不在群里，请重新指定');return}
+ const target=id==='group'?mentioned:cast.find(x=>text.startsWith('@'+person(x).name))
+ const prompt=target?text.slice(person(target).name.length+1).trim():text
+ const seen=list.filter(m=>m.by&&m.by!=='me').map(m=>m.text)
+ const replies=id==='che'?[acheLocalReply(text)]:isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen,list.at(-1).text):Scripted.solo(Number(id),text,n,prev,seen)]
+  :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
+  :groupReplies(cast,prompt,n,prev,seen,target)
+ if(moment&&isSolo(id)){
+   const p=person(id)
+   if(p.custom||moment.xiaoshi||moment.edited)replies[0]=Scripted.custom(p.tone??Number(id),text,n,moment.text,seen)
+   else replies[0]=memoryLines[id]?.[moment.coverId??P[id].memories.indexOf(moment)]||replies[0]
+ }
+ const queue=cast.map((by,i)=>({by,text:replies[i],t,model:by==='partner'?'':xsModel})).filter(m=>!target||m.by===target)
  list.push({by:'me',text,t,divide:list.at(-1)?.t!==t})
+ if(id==='che')acheSaveChat('desktop',list)
  if(typed){input.value='';resetInput()}
  if(id==='duo'&&/消息|迟到|忘记/.test(text))pages[id]=0
  else pages[id]=(pages[id]||0)+1
  suggestions();closePicker()
- if(silent){
-  pending[id]?.abort()
-  failures.delete(id)
-  draw()
-  return
- }
- if(online){
-  const topic=id==='duo'?past[0]?.text:''
-  const replyTo=target?[target]:cast
-  const payload=online.pack({room:isSolo(id)?'solo':id,cast,replyTo,get:person,history:list,topic,stage,guide})
-  fetchReplies({id,payload})
-  return
- }
- const seen=history.filter(m=>m.by!=='me').map(m=>m.text)
- const replies=isSolo(id)?[person(id).custom?customReply(person(id),text,n,seen,history.at(-1).text):Scripted.solo(Number(id),text,n,prev,seen)]
-  :id==='duo'?Scripted.duo(prompt,n,prev,seen,past.slice().reverse().find(m=>/消息|迟到|纪念日|家务|游戏/.test(m.text))?.text)
-  :Scripted.group(prompt,n,prev,seen,!target)
- if(isSolo(id)&&history.at(-1)?.memory!==undefined&&!person(id).custom){
-   replies[0]=memoryLines[id][history.at(-1).memory]
- }
- const lines=cast.map((by,i)=>({by,text:replies[i]})).filter(m=>!target||m.by===target)
- fetchReplies({id,local:Scripted.offlineTurn(lines,prompt,history)})
+ pending[id]=queue
+ draw(true,true)
+ setTimeout(()=>{if(pending[id]===queue)respond(id)},700)
 }
 function closePicker(){
  picker.hidden=true
@@ -1059,78 +2277,231 @@ function togglePicker(type){
  picker.innerHTML=type==='emoji'?'<div class="emoji-grid">'+[...'😂🥲😅🙃🥹😭😏🤔😤🤨😳😢😎🥺🫠😌🤗😍👍👏🫶💔💗🌻'].map(e=>btn('insert',e,e,'',e)).join('')+'</div>':roster(active).map(id=>btn('target','只问'+person(id).name,avatar(id)+esc(person(id).name),'menu-item',id)).join('')
 }
 function hideNav(){$('#app').classList.remove('expanded')}
-function closeModal(){if(dialog.open)dialog.close();currentModal=''}
+function closeModal(){if(sheetType.startsWith('cover-'))coverReset();if(dialog.open)dialog.close();currentModal='';sheetType=''}
 function modal(name,heading,body){
  closePicker();currentModal=name
  dialog.innerHTML=`<div class="modal-head"><h2 id="d-title">${esc(heading)}</h2>${btn('close','关闭',icon('X'))}</div><div class="modal-body">${body}<p id="d-note" role="status" hidden></p></div>`
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
 }
+function showSheet(name,heading,body){sheetType=name;modal(name,heading,body)}
+function toggleSet(action,labels,selected){
+ return `<div class="tabs">${labels.map((label,i)=>btn(action,label,esc(label),i===selected?'on':'',i)).join('')}</div>`
+}
+function syncXsPerson(id){
+ const p=P[id]
+ people[id]={...p,opening:xsOpenings[p.tone],memories:p.memories.map(m=>[m.date,m.title,m.text,m.question])}
+}
+function xsRefreshMemory(managing=false){
+ syncXsPerson(memoryId)
+ nav()
+ if(managing)xsManageMemories()
+ else showMemory(memoryId)
+}
+function xsReturnTimeline(){showMemory(memoryId)}
+function xsStartSolo(id){
+ syncXsPerson(id)
+ openRoom(id)
+}
 function item(action,ic,label,caption='',value='',cls=''){
  return btn(action,label,icon(ic,21)+`<span>${esc(label)}${caption?'<small>'+esc(caption)+'</small>':''}</span>`+icon('ChevronRight',16),'menu-item '+cls,value)
 }
 function profileCard(id){
- const p=person(id), built=members.includes(id)||p.custom
- modal('person',p.name,`<div class="card-top">${avatar(id)}<b>${esc(p.rel||p.trait)} · ${id==='partner'?'模拟成员':'AI 分身'}</b><p>${esc(built?p.memories[1]?.[2]||p.memories[0][2]:id==='che'?'小宇的前任分身，帮小宇说出一直没说出口的话。':'你在调解室的模拟伴侣。')}</p></div>
+ if(xsDeleted(id))return toast('这位分身已删除')
+ const p=person(id), built=presetMembers.includes(id)||p.custom
+ modal('person',p.name,`<div class="card-top">${avatar(id)}<b>${id==='partner'?'我的现任 · 模拟成员':id==='che'?acheRole:esc(p.rel)+' · AI 分身'}</b><p>${esc(built?p.memories[1]?.[2]||p.memories[0]?.[2]:id==='che'?acheOpening:'你在调解室的模拟伴侣。')}</p></div>
+ ${id==='che'&&active!=='che'?item('ache-entry','MessageCircleHeart','和阿澈单聊'):''}
  ${built?item('room','MessageCircleHeart','单独聊聊','',id)+item('memory','BookHeart','回忆时间线','',id):''}
- ${!isSolo(active)&&roster(active).includes(id)?item('target','AtSign','只问'+p.name,'',id):''}`)
+ ${p.custom?item('xs-learning','Sparkles','资料学习','',id):''}
+ ${!isSolo(active)&&roster(active).includes(id)?item('target','AtSign','只问'+p.name,'',id):''}
+ ${exes.includes(id)?btn('xs-delete-person','删除分身','删除分身','cover-action cover-danger',id):''}`)
+}
+function xsAfterPersonDeletion(id){
+ syncXsPerson(id)
+ const removed=members.includes(id)
+ members=members.filter(v=>v!==id)
+ if(pair[1]===id)pair[1]=exes[0]||''
+ delete chats[id];delete drafts[id];delete pending[id];delete pages[id]
+ for(const queue of Object.values(pending)){
+  for(let i=queue.length-1;i>=0;i--)if(queue[i].by===id)queue.splice(i,1)
+ }
+ if(removed&&chats.group)chats.group.push({notice:true,text:P[id].name+' 已移出群聊',t:now()})
+ const mention='@'+P[id].name+' '
+ if(active==='group'&&input.value.startsWith(mention)){
+  input.value=input.value.slice(mention.length);resetInput()
+ }
+ openRoom(active===id||(active==='duo'&&!pair[1])?'xiaoshi':active)
 }
 function showMembers(){
  if(isSolo(active))return profileCard(active)
+ if(active==='group')return groupDetails()
  const duo=paired(active)
- modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇也是模拟角色。':'三位 AI 分身会按话题接话。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
+ modal('members',duo?'四人调解室':'前任团成员',`<p class="note">${duo?'你和小宇各带一位前任分身，一起说说这次的矛盾。小宇由本地剧情模拟。':'三位 AI 分身会轮流回答。用 @ 指定其中一位，也可以点头像单独聊。'}</p>${[...(duo?['me']:[]),...roster(active)].map(id=>{
  const p=person(id)
- const label=id==='me'?'我':id==='partner'?'现任 · 模拟成员':duo?(id==='0'?'我的前任 · AI':'小宇的前任 · AI'):p.rel+' · '+p.trait
+ const label=id==='me'?'我':id==='partner'?'现任 · 模拟成员':duo?(id===pair[1]?'我的前任 · AI':'小宇的前任 · AI'):p.rel
  const content=avatar(id)+'<span>'+esc(p.name)+'<small>'+esc(label)+'</small></span>'
  return id==='me'?'<div class="menu-item">'+content+'</div>':btn('person',p.name,content+icon('ChevronRight',16),'menu-item',id)
  }).join('')}`)
 }
+function groupMention(text){
+ if(!text.startsWith('@'))return ''
+ return exes.slice().sort((a,b)=>person(b).name.length-person(a).name.length)
+  .find(id=>text.startsWith('@'+person(id).name))||''
+}
+function groupDetails(){
+ const cards=members.map(id=>btn('person',person(id).name,avatar(id)+`<b>${esc(person(id).name)}</b><small>${esc(person(id).rel)}</small>`,'group-member-face',id)).join('')
+ modal('group-members','前任团成员',`<div class="group-members">${cards}<div class="group-member-face">${avatar('me')}<b>${esc(person('me').name)}</b><small>我</small></div>
+ ${btn('group-add','添加分身',`<span class="group-add-face">${icon('Plus',23)}</span><small>添加</small>`,'group-member-face')}</div>
+ ${item('group-manage','UsersRound','管理成员')}`)
+}
+function groupPersonRow(id){
+ const p=person(id)
+ return avatar(id)+`<span><b>${esc(p.name)}</b><small>${esc(p.rel)}</small></span>`
+}
+function groupManage(){
+ modal('group-manage','管理成员',`<p class="note">群里可以有 1 到 3 位分身。</p>${members.map(id=>`<div class="menu-item group-manage-row">${groupPersonRow(id)}
+ ${members.length>1?btn('group-remove','移出'+person(id).name,'移出','group-remove',id):'<small>最后一位</small>'}</div>`).join('')}
+ ${item('group-add','Plus','添加分身')}`)
+}
+function groupAdd(){
+ if(members.length===3)return toast('前任团已满，先移出一位分身吧')
+ groupCandidate=''
+ const available=exes.filter(id=>!members.includes(id))
+ modal('group-add','添加分身',available.length?`${available.map(id=>btn('group-select',person(id).name,groupPersonRow(id)+icon('Check',16),'menu-item group-choice',id)).join('')}
+ ${btn('group-join','加入','加入','primary wide')}`:'<p class="note">已有分身都在群里了。</p>')
+ const join=$('[data-act=group-join]')
+ if(join)join.disabled=true
+}
+function groupRemove(id){
+ if(!members.includes(id))return
+ if(members.length===1)return toast('至少保留一位分身')
+ modal('group-remove','移出'+person(id).name+'？',`<p class="note">之前的聊天消息会保留在群里。</p>
+ ${btn('group-remove-confirm','确认移出','确认移出','primary wide',id)}
+ ${btn('group-manage','返回成员管理','返回成员管理','sample')}`)
+}
+function changeGroup(id,joining){
+ if(pending.group?.length)return toast('等这一轮回复结束后再调整成员')
+ if(joining){
+  if(!exes.includes(id)||members.includes(id))return
+  if(members.length===3)return toast('前任团已满，先移出一位分身吧')
+ }else{
+  if(!members.includes(id))return
+  if(members.length===1)return toast('至少保留一位分身')
+ }
+ const list=messages('group')
+ members=joining?[...members,id]:members.filter(by=>by!==id)
+ if(!joining&&groupMention(input.value)===id){
+  input.value=input.value.slice(person(id).name.length+1).trimStart()
+  resetInput()
+ }
+ list.push({notice:true,text:person(id).name+(joining?' 加入了群聊':' 已移出群聊'),t:now()})
+ closeModal();head();draw()
+}
 function showHistory(){
+ if(active==='che'&&acheConsent()!=='approved')return acheEntry()
  modal('history','聊天记录',`<label class="search">${icon('Search',18)}<input id="search" placeholder="搜索当前聊天" autocomplete="off" maxlength="80"></label><div id="records"></div>`)
  const list=messages()
  function filter(){
  const q=$('#search').value.trim().toLowerCase()
- $('#records').innerHTML=list.map(({by,text,t},i)=>[person(by).name,text].join(' ').toLowerCase().includes(q)?btn('locate','前往消息',avatar(by)+`<span>${esc(person(by).name)}<small>${esc(text)}</small></span><time>${esc(t)}</time>`,'menu-item record',i):'').reverse().join('')||'<p class="note">没有找到相关消息</p>'
+ $('#records').innerHTML=list.map(({by,text,t,notice},i)=>{
+  const label=notice?'成员变动':person(by).name
+  if(![label,text].join(' ').toLowerCase().includes(q))return ''
+  return btn('locate','前往消息',(notice?icon('UsersRound',20):avatar(by))+`<span>${esc(label)}<small>${esc(text)}</small></span><time>${esc(t)}</time>`,'menu-item record',i)
+ }).reverse().join('')||'<p class="note">没有找到相关消息</p>'
  }
  filter();$('#search').addEventListener('input',filter)
 }
 function showMemory(id){
- const p=person(id)
- modal('memory','和'+p.name+'的回忆',`<p class="note">选择一个时间点，从当时没说完的话聊起。</p><div class="moments">${p.memories.map(([date,label,desc],i)=>btn('revisit','回到'+label,`<small>${esc(date)}</small><b>${esc(label)}</b><p>${esc(desc)}</p><em>聊聊这一刻 ${icon('ArrowRight',15)}</em>`,'moment',id+'-'+i)).join('')}</div>`)
+ memoryId=id
+ const p=P[id]
+ const cards=p.memories.map((m,i)=>`<article class="moment">${btn('cover-view','查看'+m.title,desktopCover(id,m),'desktop-cover-open',i)}<small>${esc(m.date||'时间待补')}</small><b>${esc(m.title)}</b><p>${esc(m.text)}</p>
+ <div class="row">${p.memoryOnly?'':btn('revisit','聊聊'+m.title,'聊聊这一刻','link',id+'-'+i)}${btn('xs-edit','编辑'+m.title,'编辑','link',i)}</div></article>`).join('')
+ modal('memory','和'+p.name+'的回忆',`<div class="xs-timeline-tools">${btn('xs-memories','全部回忆',icon('ArrowLeft',17)+'全部回忆','link')}
+ ${btn('xs-manage','管理回忆','管理回忆','xs-prompt')}
+ ${p.memoryOnly&&cards?btn('xs-upgrade','创建分身',icon('Sparkles',17)+'创建分身','xs-prompt',id):''}</div>
+ ${cards?`<div class="moments">${cards}</div>`:'<p class="note">这里还没有回忆。可以回到首页和小拾聊聊。</p>'}`)
+}
+function desktopCover(id,m){return coverPicture(id,m,'desktop-cover',icon('BookHeart',25))}
+function coverShowMemory(id,i){
+ memoryId=id
+ const p=P[id], m=p.memories[i]
+ modal('cover-memory',m.title,`${desktopCover(id,m)}${coverControls(id,i)}
+ <p class="note">${esc(m.date||'时间待补')} · 我和${esc(p.name)}</p>
+ <p class="cover-memory-text">${esc(m.text)}</p>
+ <div class="row">${p.memoryOnly?'':btn('revisit','聊聊这一刻','聊聊这一刻','cover-action',id+'-'+i)}
+ ${btn('xs-edit','编辑回忆','编辑回忆','cover-action',i)}
+ ${btn('memory','返回回忆时间线','返回回忆时间线','cover-action',id)}</div>`)
+ sheetType=''
+}
+function xsMemoryIndex(){
+ modal('xs-memories','回忆时间线',xsMemoryPeople().map(id=>item('memory','BookHeart',P[id].name,P[id].memories.length+' 段回忆',id)).join(''))
 }
 function showStage(){
  modal('stage','你现在处于哪个阶段？',`<p class="note">选一个适合此刻的聊天起点，之后可以随时换。</p>${[['刚分手','找一位分身，回到一段回忆','HeartCrack'],['单身中','问问前任团，梳理相处习惯','MessageCircleHeart'],['恋爱中','和伴侣一起进入四人调解室','HeartHandshake']].map(([label,desc,ic])=>item('select-stage',ic,label,desc,label,stage===label?'chosen':'')).join('')}<label class="switch">陪我慢慢走出来<input type="checkbox" id="guide" ${guide?'checked':''}></label><p class="minor">开启后，单聊会优先推荐放下与告别的话题。</p>`)
 }
 function more(){
- modal('more',title(active),item('members','UsersRound',isSolo(active)?'分身资料':'聊天成员')+(isSolo(active)?item('memory','BookHeart','回忆时间线','',active):'')+item('history','History','聊天记录')+item('restart','RotateCcw','重置这段对话'))
+ modal('more',title(active),item('members','UsersRound',isSolo(active)?'分身资料':'聊天成员')+
+  (isSolo(active)&&active!=='che'?item('memory','BookHeart','回忆时间线','',active):'')+
+  (xsWalletConnected?item('xs-models','Sparkles','选择回复模型',xsModelLabel()):item('xs-wallet-connect','Sparkles','连接 TokenPay 钱包'))+
+  item('history','History','聊天记录')+item('restart','RotateCcw','重置这段对话'))
 }
 function settings(){
- modal('settings','设置',item('stage','Heart',stage,'更改情感阶段和引导偏好')+item('create','UserRoundPlus','创建前任分身','从聊天记录或回忆开始')+item('restart','RotateCcw','重置当前对话','恢复开场消息')+(online?'<p class="note inset">'+online.source+' '+online.setup+'</p>':'<p class="note inset">此页面使用本地脚本，刷新后清空。启动本机服务后可'+mobileLink+'。</p>'))
+ modal('settings','设置',item('stage','Heart',stage,'更改情感阶段和引导偏好')+item('xs-wallet','Sparkles','TokenPay 钱包',xsWalletConnected?'已连接':'未连接')+item('create','UserRoundPlus','创建前任分身','从聊天记录或回忆开始')+item('restart','RotateCcw','重置当前对话','恢复开场消息')+'<p class="note inset">确认保存的回忆、分身和阿澈的单聊会留在此浏览器。其他聊天内容在刷新后清空。</p>')
 }
 function route(action,value,el){
+ if(action==='close'&&sheetType.startsWith('avatar-'))return avatarExit()
+ if(action==='avatar-manual')return avatarStart(creation.art-3,creation.avatarPhoto,(look,photo)=>Object.assign(creation,{art:look+3,avatarPhoto:photo}),creationPreview)
+ if(action.startsWith('avatar-'))return avatarHandle(action,value)
+ if(action==='cover-view')return coverShowMemory(memoryId,+value)
+ if(action.startsWith('cover-'))return coverHandle(action,value)
+ if(action==='xs-memories')return xsMemoryIndex()
+ if(action.startsWith('xs-'))return xsHandle(action,value)
  const actions={
+ 'ache-entry':acheEntry,'ache-open':()=>openAche(value),
+ 'ache-back':()=>openRoom(acheReturnRoom),
+ 'ache-request':()=>{
+  if(active!=='ache'||!['new','declined'].includes(acheConsent()))return
+  setAcheConsent('pending');drawAchePage()
+ },
+ 'ache-approve':()=>{
+  if(active!=='ache'||acheConsent()!=='pending')return
+  setAcheConsent('approved');drawAchePage()
+ },
+ 'ache-decline':()=>{
+  if(active!=='ache'||acheConsent()!=='pending')return
+  setAcheConsent('declined');openRoom('duo');toast('模拟结果：小宇暂时不同意')
+ },
+ 'ache-continue':acheContinue,
+ 'ache-history':()=>{
+  if(acheConsent()!=='approved')return toast('先征得小宇同意后，再查看阿澈的聊天记录。')
+  openAche();showHistory()
+ },
  nav:()=>$('#app').classList.add('expanded'),'hide-nav':hideNav,room:()=>openRoom(value),close:closeModal,members:showMembers,person:()=>profileCard(value),settings,more,history:showHistory,memory:()=>showMemory(value),stage:showStage,
  latest:bottom,shuffle:()=>{pages[active]=(pages[active]||0)+1;suggestions();$('#suggest').scrollLeft=0},
  ask:()=>ask(value),send:()=>ask(input.value,true),emoji:()=>togglePicker('emoji'),mention:()=>togglePicker('mention'),
  insert:()=>{input.setRangeText(value,input.selectionStart,input.selectionEnd,'end');input.focus();resetInput()},
  target:()=>{closeModal();closePicker();input.value='@'+person(value).name+' '+input.value.replace(/^@\S+\s+/,'');input.focus();resetInput()},
- locate:()=>{closeModal();const msg=$('[data-index="'+value+'"]');msg.scrollIntoView({block:'center'});msg.querySelector('.bubble').animate([{outline:'3px solid #ff9eb9'},{outline:'3px solid transparent'}],1300)},
+ locate:()=>{if(active==='che'&&acheConsent()!=='approved')return acheEntry();closeModal();const msg=$('[data-index="'+value+'"]');msg.scrollIntoView({block:'center'});(msg.querySelector('.bubble')||msg).animate([{outline:'3px solid #ff9eb9'},{outline:'3px solid transparent'}],1300)},
+ 'group-manage':groupManage,'group-add':groupAdd,'group-remove':()=>groupRemove(value),
+ 'group-select':()=>{groupCandidate=value;dialog.querySelectorAll('.group-choice').forEach(b=>b.classList.toggle('chosen',b===el));$('[data-act=group-join]').disabled=false},
+ 'group-join':()=>changeGroup(groupCandidate,true),'group-remove-confirm':()=>changeGroup(value,false),
  revisit:()=>{
- const [id,i]=value.split('-')
+ const divider=value.lastIndexOf('-'),id=value.slice(0,divider),i=Number(value.slice(divider+1))
+ if(pending[id]?.length)return toast('等这句话说完再回去吧')
  openRoom(id)
- const [date,label,desc,q]=person(id).memories[i]
- messages().push({by:id,text:date+' · '+label+'\n'+desc,t:now(),divide:true,memory:i})
- ask(q)
+ const moment=P[id].memories[i]
+ messages().push({by:id,text:(moment.date||'时间待补')+' · '+moment.title+'\n'+moment.text,t:now(),divide:true})
+ ask(moment.question,false,moment)
  },
  'select-stage':()=>{
  stage=value;guide=$('#guide').checked;hideNav()
  if(stage==='刚分手'){
  nav();suggestions()
- modal('choose','想和谁聊一聊？',preset.map((p,i)=>btn('memory',p.name,avatar(String(i))+`<span>${esc(p.name)}<small>${esc(p.rel)}</small></span>`+icon('ChevronRight',18),'menu-item',i)).join('')+item('create','Plus','创建前任分身'))
+ modal('choose','想和谁聊一聊？',xsMemoryPeople().map(id=>item('memory','BookHeart',P[id].name,P[id].rel,id)).join('')+item('create','Plus','创建前任分身'))
  }else openRoom(stage==='恋爱中'?'duo':'group')
  },
  restart:()=>modal('reset','重置这段对话？','<p class="note">将清空本次新增的消息，恢复「'+esc(title(active))+'」的开场内容。其他聊天会保留。</p>'+btn('reset','确认重置','确认重置','primary wide')),
- reset:()=>{pending[active]?.abort();failures.delete(active);delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
+ reset:()=>{if(active==='che')acheSaveChat('desktop',[]);delete chats[active];delete pending[active];pages[active]=0;input.value='';openRoom(active);toast('已恢复开场对话')},
  create:()=>startCreation()
  }
  if(actions[action])actions[action]()
@@ -1141,7 +2512,26 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.picker,.tools'))closePicker()
  if(button)route(button.dataset.act,button.dataset.id,button)
 })
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}})
+xsDesktop.addEventListener('submit',e=>{
+ if(e.target.id!=='xs-form')return
+ e.preventDefault()
+ const field=$('#xs-input')
+ if(!xsRequireWallet('xs-wallet-hint',field))return
+ xsSend(field.value)
+ resizeXsInput()
+})
+xsDesktop.addEventListener('input',e=>{
+ if(e.target.id==='xs-input')resizeXsInput()
+})
+xsDesktop.addEventListener('keydown',e=>{
+ if(e.target.id==='xs-input'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+  e.preventDefault()
+  e.target.form.requestSubmit()
+ }
+})
+dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(sheetType.startsWith('avatar-'))avatarExit();else closeModal()}}})
+dialog.addEventListener('cancel',e=>{if(sheetType.startsWith('avatar-')){e.preventDefault();avatarExit()}})
+dialog.addEventListener('close',()=>{if(!dialog.open&&sheetType.startsWith('cover-')){coverReset();sheetType=''}})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open){hideNav();closePicker()}})
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ask(input.value,true)}})
 input.addEventListener('input',()=>{resetInput();if(input.value==='@'&&!isSolo(active)&&picker.hidden)togglePicker('mention');if(!input.value)closePicker()})
@@ -1151,7 +2541,12 @@ window.addEventListener('resize',updateLatest)
 $('.latest').innerHTML=icon('ArrowDown',18)
 $('[data-act=emoji]').innerHTML=icon('Smile',23)
 $('[data-act=mention]').innerHTML=icon('AtSign',22)
-openRoom('group')
+xsLoad()
+members=members.filter(id=>!xsDeleted(id))
+if(xsDeleted(pair[1]))pair[1]=exes[0]||''
+coverLoad()
+for(const id of xsMemoryPeople())syncXsPerson(id)
+openRoom('xiaoshi')
 // Local, in-memory character setup. Only a few short excerpts are retained.
 const sample=`2024-05-11 19:20 我：楼下的唱片店还开着吗？
 2024-05-11 19:21 南风：开着。我买了你说的那张蓝色封面的唱片。
@@ -1161,7 +2556,7 @@ const sample=`2024-05-11 19:20 我：楼下的唱片店还开着吗？
 2025-02-02 17:48 南风：留着吧。那段日子很开心，真的。`
 let creation
 function startCreation(){
- creation={kind:'file',name:'',art:3+preset.length%3,tone:2,story:'',source:'',lines:[],platform:'微信'}
+ creation={kind:'file',name:'',art:3,story:'',source:'',lines:[],platform:'微信'}
  creationForm()
 }
 function parseLog(raw){
@@ -1196,7 +2591,7 @@ function creationForm(){
  ${btn('sample','用示例聊天记录体验',icon('Sparkles',15)+'用示例聊天记录体验','sample')}`
  const manual=`<label class="field">你们是怎么认识的？<input id="meet" value="${esc(f.meet)}" maxlength="48" placeholder="比如，在唱片店挑中了同一张专辑"></label>
  <label class="field">哪件事让你一直记得？<textarea id="story" maxlength="240" placeholder="写下那个场景，或对方说过的一句话…">${esc(f.story)}</textarea></label>`
- modal('creation','创建前任分身',`<p class="note">${online?online.source:"只在本页读取，不会上传。"}建议使用虚构或已脱敏的内容，刷新后清空。</p>
+ modal('creation','创建前任分身',`<p class="note">原文件只在本页读取。创建分身时，选取的回忆片段会留在当前浏览器。</p>
  <div class="tabs">${btn('method','导入聊天记录','导入聊天记录',using?'on':'','file')+btn('method','手动填写','手动填写',using?'':'on','manual')}</div>
  ${using?upload:manual}
  <label class="field">怎么称呼对方？<input id="nick" placeholder="昵称，最多 8 个字" value="${esc(f.name)}" maxlength="8"></label>
@@ -1220,23 +2615,22 @@ function creationForm(){
  drop.ondragleave=()=>drop.classList.remove('drag')
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');readFile(e.dataTransfer.files[0])}
 }
-const styles=['直球派','理性派','温柔派']
 function creationPreview(){
  const f=creation, n=f.lines.length
  f.name=f.name.trim()
  if(f.kind==='file'&&!n)return toast('先选择文本文件，或用示例聊天记录体验')
  if(f.kind==='manual'&&!f.story.trim())return toast('写下一件你们之间的事吧')
  if(!f.name)return toast('填一个昵称吧')
- if([...preset,...Object.values(people)].some(p=>p.name===f.name))return toast('这个昵称已在使用，换个称呼更容易分辨')
+ if(Object.entries(people).some(([id,p])=>!xsDeleted(id)&&p.name===f.name))return toast('这个昵称已在使用，换个称呼更容易分辨')
  const indexes=[...new Set([0,Math.floor(n/2),n-1])]
  f.memories=f.kind==='file'?indexes.map((j,i)=>{
  const line=f.lines[j]
  return [line.date||f.platform+'片段 '+(i+1),['最早的消息','记忆片段','最后的消息'][i],line.text,'你还记得这句话吗？']
  }):[...(f.meet?.trim()?[['相识','初遇',f.meet.trim(),'还记得我们第一次见面吗？']]:[]),['回忆','一直记得的事',f.story.trim(),'你还记得那天吗？']]
- modal('preview','设置分身',`<p class="note">为 ${esc(f.name)} 选个形象和说话方式。创建后，会开启一段独立的模拟单聊。</p>
- <b>分身形象</b><div class="look">${[3,4,5].map((a,i)=>btn('art',['酷酷的','爱思考的','爱笑的'][i],`<span class="av a${a}"></span>`,a===f.art?'on':'',a)).join('')}</div>
- <div class="tabs">${styles.map((s,i)=>btn('tone',s,s,f.tone===i?'on':'',i)).join('')}</div>
+ modal('preview','确认创建分身',`<p class="note">为 ${esc(f.name)} 选择分身形象。创建后，会开启一段模拟单聊。</p>
+ <b>分身形象</b>${avatarChoices(f.art-3,f.avatarPhoto,'art','avatar-manual')}
  <b>回忆预览</b><p class="note inset">${esc(f.memories.map(m=>m[2]).join(' · ').slice(0,130))}</p>
+ ${xsLearningStatus()}
  <div class="row">${btn('back','上一步',icon('ArrowLeft',17)+'上一步','sample')+btn('finish','生成分身','生成分身'+icon('Sparkles',17),'primary wide stretch')}</div>`)
 }
 function creationAction(action,value){
@@ -1246,18 +2640,20 @@ function creationAction(action,value){
  case 'pick':$('#upload').click();break
  case 'sample':loadRecords(sample,'南风的聊天记录.txt');break
  case 'next':creationPreview();break
- case 'art':case 'tone':f[action]=Number(value);creationPreview();break
+ case 'art':f.art=Number(value)+3;f.avatarPhoto='';creationPreview();break
  case 'back':creationForm();break
  case 'finish':{
- const opening=['哟，今天怎么想起找我了','嗯，在呢。你说','好久不见呀，最近还好吗'][f.tone]
- const id=preset.push({name:f.name,art:f.art,trait:styles[f.tone],tone:f.tone,rel:f.kind==='file'?f.platform+'记录':'手写回忆',custom:true,memories:f.memories,opening})-1
- creation=null;openRoom(String(id));$('.nav-inner').scrollTop=$('.nav-inner').scrollHeight;toast('分身已生成，可以开始聊了');break
+ const id='local-'+Date.now().toString(36)
+ P[id]={...xsLocalAvatar,name:f.name,art:f.art,avatarPhoto:f.avatarPhoto||'',rel:f.kind==='file'?f.platform+'记录':'手写回忆',custom:true,memories:f.memories.map(fromDesktopMemory)}
+ const saved=xsWrite(id,false,P[id].memories,true)
+ exes.push(id)
+ creation=null;xsStartSolo(id);$('.nav-inner').scrollTop=$('.nav-inner').scrollHeight;toast(saved?'分身已生成，可以开始聊了':'当前浏览器无法在刷新后保留这个分身');break
  }
  }
 }
 function customReply(p,text,turn,seen,prev){
  const m=p.memories.find(m=>prev.includes(m[1]))||p.memories[turn%p.memories.length]
- return Scripted.custom(p.tone,text,turn,m[2],seen)
+ return Scripted.custom(p.tone,text,turn,m?.[2],seen)
 }
 const memoryLines=Scripted.memories
 

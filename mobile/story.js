@@ -4,7 +4,7 @@
 
   const people = {
     '0': {
-      name: '林夏', rel: '大学初恋', trait: '毒舌派', art: '0',
+      name: '林夏', rel: '大学初恋', art: '0',
       memories: [
         {
           date: '2020.09', title: '丢了的学生证', photo: 0,
@@ -27,7 +27,7 @@
       ]
     },
     '1': {
-      name: '阿哲', rel: '异地恋', trait: '理性派', art: '1',
+      name: '阿哲', rel: '异地恋', art: '1',
       memories: [
         {
           date: '2023.10', title: '第一张车票', photo: 3,
@@ -50,7 +50,7 @@
       ]
     },
     '2': {
-      name: '小满', rel: '上一任', trait: '温柔派', art: '2',
+      name: '小满', rel: '上一任', art: '2',
       memories: [
         {
           date: '2025.03', title: '口袋里的太阳', photo: 6,
@@ -96,7 +96,7 @@
     ]
   }
 
-  function reply({room,by,text='',turn=0,prev='',topic='',seen=[],fullTrio=true}) {
+  function reply({room,by,text='',turn=0,prev='',topic='',seen=[],fullTrio=true,moment=null}) {
     const p=people[by]
     const s=text.trim().replace(/^@S+s+/,'')
     if(room==='duo'){
@@ -104,8 +104,9 @@
       return Scripted.duo(s,turn,prev,seen,topic)[i]
     }
     if(room==='solo'){
-      const m=p.memories.find(m=>m.question===s)
+      const m=moment||p.memories.find(m=>m.question===s)
       if(m?.reply)return m.reply
+      if(moment&&(p.custom||m.xiaoshi||m.edited))return Scripted.custom(p.tone??Number(by),s,turn,m.text,seen)
     }
     if(p.custom)return Scripted.custom(p.tone,s,turn,p.memories[turn%p.memories.length]?.text,seen)
     if(room==='group')return Scripted.group(s,turn,prev,seen,fullTrio)[Number(by)]
