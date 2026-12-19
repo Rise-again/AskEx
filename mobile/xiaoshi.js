@@ -10,8 +10,10 @@ let xsAvatarRequested=false, xsAvatarCard=0
 let xsModels=[], xsModel='', xsOnlineStart=0, xsOnlineBusy=false
 let xsWalletConnected=false, xsWalletWaiting=false, xsWalletRetries=0
 const xsWalletRetryActions=new Map()
-const xsWalletLocal=location.protocol==='http:'&&location.hostname==='127.0.0.1'
-const xsWalletChannel=xsWalletLocal?new BroadcastChannel('askex-tokenpay'):null
+const xsWalletTopUps=new Map()
+let xsOpenTopUp=''
+const xsWalletOrigin=location.protocol==='https:'||(location.protocol==='http:'&&location.hostname==='127.0.0.1')
+const xsWalletChannel=xsWalletOrigin?new BroadcastChannel('askex-tokenpay'):null
 const acheRole='小宇的前任 · AI 分身'
 const acheOpening='我是阿澈的 AI 分身。你可以告诉我你和小宇最近遇到了什么，我陪你从另一个角度看看。'
 const acheQuestions=['他很久没回消息，我该怎么开口？','我们一聊到这个话题就吵架，能换个说法吗？']
@@ -48,7 +50,7 @@ function xsWalletButton(){
  return B(xsWalletConnected?'xs-wallet':'xs-wallet-connect',xsWalletLabel(),esc(xsWalletLabel()),'cover-action')
 }
 function xsModelButton(){
- const entryMode=xsWalletLocal&&!xsWalletConnected?'connect':xsModelLabel()
+ const entryMode=xsWalletOrigin&&!xsWalletConnected?'connect':xsModelLabel()
  return '<span id="xs-wallet-entry" data-mode="'+esc(entryMode)+'">'+(entryMode==='connect'?xsWalletButton():
   B('xs-models','选择回复模型',esc(xsModelLabel())+I('ChevronDown',14),'xs-model cover-action'))+'</span>'
 }
@@ -74,7 +76,7 @@ function xsRequireWallet(hintId,field,value=field.value){
 function xsPaintOnline(){
  const entry=$('#xs-wallet-entry'), status=$('#xs-online-status'), send=$('#xs-form .go')
  const chatModel=$('.chat-model-label')
- if(entry&&entry.dataset.mode!==(xsWalletLocal&&!xsWalletConnected?'connect':xsModelLabel()))entry.outerHTML=xsModelButton()
+ if(entry&&entry.dataset.mode!==(xsWalletOrigin&&!xsWalletConnected?'connect':xsModelLabel()))entry.outerHTML=xsModelButton()
  if(chatModel)chatModel.textContent=xsChatModelLabel()
  if(status){
   status.hidden=!xsOnlineBusy
@@ -84,7 +86,7 @@ function xsPaintOnline(){
  if(xsWalletConnected)document.querySelectorAll('.wallet-send-hint').forEach(hint=>{hint.hidden=true})
 }
 async function xsWalletStatus(){
- if(!xsWalletLocal)return
+ if(!xsWalletOrigin)return
  try{
   const response=await fetch('/api/tokenpay/status')
   if(!response.ok)return
@@ -103,7 +105,7 @@ function xsWalletPost(path){
  return fetch('/api/tokenpay/'+path,{method:'POST',headers:{'Content-Type':'application/json'}})
 }
 async function xsConnectWallet(){
- if(!xsWalletLocal)return xsWalletPanel()
+ if(!xsWalletOrigin)return xsWalletPanel()
  if(xsWalletWaiting)return toast('请在 TokenDance 标签页完成授权，或关闭它后重试。')
  const tab=window.open('about:blank','_blank')
  if(!tab)return toast('请允许打开新标签页，再连接钱包。')
@@ -127,10 +129,10 @@ async function xsConnectWallet(){
  }
 }
 function xsWalletPanel(){
- const note=!xsWalletLocal?'请先运行本地启动脚本，再用本机地址打开页面。':
+ const note=!xsWalletOrigin?'请先运行本地启动脚本，再用本机地址打开页面。':
   xsWalletConnected?'已连接。在线回复从授权钱包余额扣费。断开后，本机将停止使用这次授权。':
   '在 TokenDance 登录并确认授权后，即可用自己的钱包余额聊天。'
- const controls=xsWalletLocal?(xsWalletConnected?
+ const controls=xsWalletOrigin?(xsWalletConnected?
   B('xs-wallet-disconnect','断开钱包','断开钱包','cover-action')+
   '<a class="cover-action" href="https://tokendance.space/keys" target="_blank" rel="noopener noreferrer">管理授权</a>':
   xsWalletButton()):'<a class="cover-action" href="http://127.0.0.1:8787/'+
@@ -153,7 +155,7 @@ if(xsWalletChannel){
   await xsWalletStatus()
   if(result==='connected'&&xsWalletConnected)toast('TokenPay 钱包已连接，可以聊天了。')
   else if(result==='cancelled')toast('已取消钱包授权。')
-  else if(result==='failed'||result==='expired')toast('钱包授权未完成，请重新连接。')
+  else if(['failed','expired','invalid_code','exchange_unavailable'].includes(result))toast('钱包授权未完成，请重新连接。')
   if(sheetType==='xs-wallet')xsWalletPanel()
   if(sheetType==='xs-models')xsChooseModel()
  }
@@ -187,24 +189,46 @@ async function xsTokenPayReply(model,messages,fallback,persona){
    body:JSON.stringify({model,messages,persona})
   })
   const result=await response.json()
-  if(response.ok&&typeof result.reply==='string')return {text:result.reply}
-  const error=result.error||'在线模型暂时无法回复。'
-  if(result.action==='reauthorize_api_key')await xsWalletStatus()
-  if(['top_up_balance','reauthorize_api_key','api_key_quota'].includes(result.action)){
-   return {text:error,error,action:result.action,retry:()=>xsTokenPayReply(model,messages,fallback,persona)}
-  }
-  return {text:'【本地模拟】'+fallback,error}
+  return await xsWalletReplyResult(result,fallback,()=>xsTokenPayReply(model,messages,fallback,persona))
  }catch{
   return {text:'【本地模拟】'+fallback,error:'找不到本机模型服务，请重新启动后再试。'}
  }
 }
+async function xsWalletReplyResult(result,fallback,retry){
+ if(typeof result.reply==='string')return {text:result.reply}
+ const error=result.error||'在线模型暂时无法回复。'
+ if(result.action==='reauthorize_api_key')await xsWalletStatus()
+ if(result.action==='top_up_balance'&&result.recoveryId){
+  return {text:error,error,action:result.action,recoveryId:result.recoveryId,fallback,retry}
+ }
+ if(['reauthorize_api_key','api_key_quota'].includes(result.action))return {text:error,error,action:result.action,retry}
+ return {text:'【本地模拟】'+fallback,error}
+}
 function xsWalletApplyReply(message,result,redraw){
- if(message.walletRetry)xsWalletRetryActions.delete(message.walletRetry)
+ if(message.walletRetry){
+  xsWalletRetryActions.delete(message.walletRetry)
+  clearTimeout(xsWalletTopUps.get(message.walletRetry)?.timer)
+  xsWalletTopUps.delete(message.walletRetry)
+ }
  message.text=result.text
  message.offline=!!result.error
  message.walletAction=result.action
  message.walletRetry=result.retry?String(++xsWalletRetries):''
- if(result.retry){
+ if(result.recoveryId){
+  const id=message.walletRetry
+  xsWalletTopUps.set(id,{
+   id,recoveryId:result.recoveryId,
+   finish:async data=>{
+    const updated=await xsWalletReplyResult(data,result.fallback,result.retry)
+    xsWalletApplyReply(message,updated,redraw)
+    redraw()
+    if(sheetType==='xs-top-up'&&xsOpenTopUp===id){
+     showSheet('xs-top-up','充值已到账','<p class="memory-manage-note">'+
+      (updated.error?esc(updated.error):'原来的回复已重新发送并显示在对话里。')+'</p>')
+    }else toast(updated.error||'充值已到账，原来的回复已重试。')
+   }
+  })
+ }else if(result.retry){
   const id=message.walletRetry
   let busy=false
   xsWalletRetryActions.set(id,async()=>{
@@ -222,10 +246,87 @@ function xsWalletApplyReply(message,result,redraw){
 function xsWalletRetryControls(message){
  if(!message.walletRetry)return ''
  const action=message.walletAction
- const recovery=action==='top_up_balance'?
-  '<a class="cover-action" href="https://tokendance.space/credits" target="_blank" rel="noopener noreferrer">去充值</a>':
-  B('xs-wallet-connect','重新连接钱包','重新连接钱包','cover-action')
+ if(action==='top_up_balance')return B('xs-top-up','去充值','去充值','cover-action',message.walletRetry)
+ const recovery=B('xs-wallet-connect','重新连接钱包','重新连接钱包','cover-action')
  return '<div class="row">'+recovery+B('xs-wallet-retry','重试这条回复','重试','cover-action',message.walletRetry)+'</div>'
+}
+function xsShowTopUp(entry){
+ const order=entry.order
+ const pending=order?.status==='pending'
+ const note=pending?'订单金额 ¥'+order.amount+'。确认到账后会自动重试原请求。':
+  order?'上一笔订单未完成。可以重新确认金额并发起充值。':'输入充值金额并确认，到账后会自动重试原请求。'
+ let controls
+ if(pending){
+  const mobile=!!$('#device')
+  const payment=mobile?
+   (order.alipay?'<a class="primary" href="'+esc(order.alipay)+'">打开支付宝支付</a>':'<p class="memory-manage-note">这笔订单暂无支付宝链接，可在电脑版发起扫码充值。</p>'):
+   (order.qr?'<img class="wallet-payment-qr" src="'+esc(order.qr)+'" width="216" height="216" alt="TokenPay 充值二维码"><p class="memory-manage-note">用微信或支付宝扫码支付。</p>':'<p class="memory-manage-note">这笔订单暂未返回支付二维码。</p>')
+  controls=payment+B('xs-top-up-check','检查到账','检查到账','cover-action',entry.id)
+ }else{
+  controls='<label class="field">充值金额（元）<input id="xs-top-up-amount" class="entry" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="输入整数金额"></label>'+
+   B('xs-top-up-start','确认并发起充值','确认并发起充值','primary',entry.id)
+ }
+ showSheet('xs-top-up','TokenPay 充值','<p class="memory-manage-note">'+note+'</p><div class="wallet-payment">'+controls+'</div><p id="xs-top-up-note" class="memory-manage-note" role="status"></p>')
+ if(entry.amount&&!pending)$('#xs-top-up-amount').value=entry.amount
+}
+async function xsTopUpRequest(step,entry,amount){
+ const response=await fetch('/api/tokenpay/payment/'+step,{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({recoveryId:entry.recoveryId,amount})
+ })
+ const order=await response.json()
+ if(!response.ok)throw new Error(order.error||'暂时无法连接 TokenPay。')
+ return order
+}
+function xsTopUpIsOpen(entry){
+ return sheetType==='xs-top-up'&&xsOpenTopUp===entry.id
+}
+function xsTopUpNote(entry,text){
+ if(xsTopUpIsOpen(entry))$('#xs-top-up-note').textContent=text
+}
+function xsTopUpPoll(entry){
+ clearTimeout(entry.timer)
+ if(entry.order?.status==='pending'&&xsWalletTopUps.has(entry.id)){
+  entry.timer=setTimeout(()=>xsCheckTopUp(entry),3000)
+ }
+}
+async function xsAcceptTopUpOrder(entry,order){
+ const changed=entry.order?.status!==order.status
+ entry.order=order
+ if(order.status==='paid'){
+  await entry.finish(order.result.body)
+ }else if(changed&&xsTopUpIsOpen(entry))xsShowTopUp(entry)
+}
+async function xsStartTopUp(entry){
+ if(!entry||entry.busy||!xsTopUpIsOpen(entry))return
+ const field=$('#xs-top-up-amount'), amount=field.valueAsNumber
+ if(!Number.isInteger(amount)||amount<1||amount>100000){
+  xsTopUpNote(entry,'请输入 1 到 100000 之间的整数金额。')
+  return field.focus()
+ }
+ entry.amount=amount
+ entry.busy=true
+ const button=$('[data-act=xs-top-up-start]')
+ button.disabled=true
+ try{
+  await xsAcceptTopUpOrder(entry,await xsTopUpRequest('start',entry,amount))
+  xsTopUpPoll(entry)
+ }catch(error){xsTopUpNote(entry,error.message)}
+ finally{entry.busy=false;button.disabled=false}
+}
+async function xsCheckTopUp(entry){
+ if(!entry||entry.busy||entry.order?.status!=='pending')return
+ clearTimeout(entry.timer)
+ entry.busy=true
+ xsTopUpNote(entry,'正在查询到账状态…')
+ try{
+  await xsAcceptTopUpOrder(entry,await xsTopUpRequest('status',entry))
+  if(entry.order.status==='pending')xsTopUpNote(entry,'等待付款到账。')
+  xsTopUpPoll(entry)
+ }catch(error){
+  xsTopUpNote(entry,error.message)
+  if(Date.now()<entry.order.expiresAt)xsTopUpPoll(entry)
+ }finally{entry.busy=false}
 }
 function xsPersonaReply(model,profile,room,messages,by,nameOf,fallback){
  const persona=[
@@ -347,10 +448,13 @@ function xsHome(){
  <div class="xs-head"><span class="xs-face">${I('Sparkles',23)}</span><h1>和小拾聊聊</h1><p>从一件小事说起，我帮你整理成回忆线。</p></div>
  <div id="xs-log" data-layout="mobile" role="log" aria-label="与小拾的对话" aria-live="polite">${xsMobileBubbles()}</div>
  <div class="xs-entry">
- <div class="xs-options"><div id="xs-actions" class="xs-actions">${xsActions()}</div>${xsModelButton()}</div>
+ <div class="xs-options"><div id="xs-actions" class="xs-actions">${xsActions()}</div></div>
  <p id="xs-online-status" class="fine" role="status"${xsOnlineBusy?'':' hidden'}>${xsOnlineBusy?'小拾正在回复…':''}</p>
  <div id="xs-wallet-hint" class="wallet-send-hint" hidden></div>
- <form class="compose xs-compose" id="xs-form"><textarea id="xs-input" rows="1" maxlength="800" enterkeyhint="send" placeholder="说说你想起的那件事…" aria-label="给小拾发消息" autocomplete="off">${esc(xsText)}</textarea>${B('xs-voice','语音输入',xsVoiceIcon('mic',21),'utility xs-mic')}<button class="go" aria-label="发送给小拾">${I('ArrowUp',22)}</button></form>
+ <form class="compose xs-compose" id="xs-form">
+ <textarea id="xs-input" rows="1" maxlength="800" enterkeyhint="send" placeholder="说说你想起的那件事…" aria-label="给小拾发消息" autocomplete="off">${esc(xsText)}</textarea>
+ <div class="xs-compose-tools">${xsModelButton()}${B('xs-voice','语音输入',xsVoiceIcon('mic',21),'utility xs-mic')}<button class="go" aria-label="发送给小拾">${I('ArrowUp',22)}</button></div>
+ </form>
  ${xsVoiceBar()}
  ${xsHistory.length>1?B('xs-resume','继续上次聊天','继续上次聊天','link xs-resume'):''}
  </div>
@@ -667,6 +771,13 @@ function xsHandle(action,value){
  case 'xs-wallet-connect':xsConnectWallet();break
  case 'xs-wallet-disconnect':xsWalletDisconnect();break
  case 'xs-wallet-retry':xsWalletRetryActions.get(value)?.();break
+ case 'xs-top-up':{
+  const entry=xsWalletTopUps.get(value)
+  if(entry){xsOpenTopUp=value;xsShowTopUp(entry);xsTopUpPoll(entry)}
+  break
+ }
+ case 'xs-top-up-start':xsStartTopUp(xsWalletTopUps.get(value));break
+ case 'xs-top-up-check':xsCheckTopUp(xsWalletTopUps.get(value));break
  case 'xs-models':xsChooseModel();break
  case 'xs-set-model':xsSetModel(value);break
  case 'xs-help':xsHelp(value);break

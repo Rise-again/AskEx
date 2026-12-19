@@ -162,11 +162,12 @@ function drawXsDesktop(){
  <div class="xs-intro"><span class="xs-face">${icon('Sparkles',25)}</span><h1>和小拾聊聊</h1><p>从一件小事说起，我帮你把往事整理成回忆线。</p></div>
  <div id="xs-log" role="log" aria-label="与小拾的对话" aria-live="polite">${xsBubbles()}</div>
  <div class="xs-entry">
- <div class="xs-actions"><div id="xs-actions" class="xs-actions">${xsActions()}</div>${xsModelButton()}</div>
+ <div id="xs-actions" class="xs-actions">${xsActions()}</div>
  <p id="xs-online-status" class="note" role="status" hidden></p>
  <div id="xs-wallet-hint" class="wallet-send-hint" hidden></div>
  <form class="xs-compose" id="xs-form">
  <textarea id="xs-input" rows="2" maxlength="800" enterkeyhint="send" placeholder="说说你想起的那件事…" aria-label="给小拾发消息">${esc(xsText)}</textarea>
+ ${xsModelButton()}
  <button class="go" aria-label="发送给小拾">${icon('ArrowUp',20)}</button>
  </form></div></div>`
  resizeXsInput()

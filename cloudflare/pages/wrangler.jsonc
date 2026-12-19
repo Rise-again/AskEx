@@ -1,0 +1,6 @@
+{
+  "name": "askex",
+  "compatibility_date": "2026-12-19",
+  "pages_build_output_dir": "./public",
+  "services": [{ "binding": "ASKEX_BACKEND", "service": "rise-again-askex" }]
+}

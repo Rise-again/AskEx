@@ -103,10 +103,11 @@ function homePage(){
  return `<div class="between xs-home-header"><div class="brand row"><img src="${$('link[rel=icon]').href}" alt="">问前任</div>
  <div class="row">${B('history','对话记录',I('History',22),'history-btn')+B('stage','情感阶段',A('me')+stages[stage]+I('ChevronDown',14),'stage')}</div></div>
  ${xsHome()}
- <div class="between xs-group">
- ${B('resume-group','问一问前任团',`<span class="badge">${I('MessageCircleMore',20)}</span><span><b>问一问前任团</b><small>听听不同的前任分身怎么说</small></span>`,'xs-group-open')}
+ <section class="xs-group" aria-labelledby="xs-group-title">
+ <div class="xs-group-heading"><span class="xs-group-avatars" aria-hidden="true">${group.map(A).join('')}</span><h2 id="xs-group-title">问一问前任团</h2></div>
  ${B('members','选择前任团成员',group.length+' 位成员'+I('ChevronDown',15),'link xs-group-members')}
- </div>
+ ${B('resume-group','进入群聊',`<span>今天想问前任们什么？</span><strong>进入群聊${I('ChevronRight',13)}</strong>`,'xs-group-open')}
+ </section>
  <section class="home-block"><div class="between section-head"><h2>单独聊聊</h2>${arrows('tab','全部分身','mine')}</div>
  <div class="avatars">${exes.slice(0,3).map(id=>B('solo','和'+P[id].name+'单聊',A(id)+`<span class="one">${nameOf(id)}</span>`,'',id)).join('')}
  ${B('create','创建分身',`<span class="dashed">${I('Plus',26)}</span>创建分身`)}</div></section>`

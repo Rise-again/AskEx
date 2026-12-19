@@ -265,9 +265,10 @@ main{flex:1;display:flex;min-height:0;position:relative;overflow:hidden}
 .appearance{display:flex;gap:18px;justify-content:center;margin:15px 0 20px}
 .appearance button{--face:60px;padding:3px;border:2px solid transparent;border-radius:50%}
 .appearance button.on{border-color:#ff5376}
-.home:not([data-xs-chat]){row-gap:clamp(12px,2.3cqh,16px)}
-#device:not([data-xs-keyboard]) .home:not([data-xs-chat])>:is(.xs-card,.xs-group,.home-block){margin-top:auto}
-#device:not([data-xs-keyboard]) .home:not([data-xs-chat])>.home-block{margin-bottom:auto}
+.home:not([data-xs-chat]){row-gap:16px;padding-block:18px 20px}
+#device:not([data-xs-keyboard]) .home:not([data-xs-chat])>.xs-card{gap:13px;margin-top:clamp(0px,calc(13cqh - 61px),34px)}
+#device:not([data-xs-keyboard]) .home:not([data-xs-chat])>.xs-group{margin-top:auto}
+.home:not([data-xs-chat]) .home-block .section-head{min-height:32px}
 .home>.xs-card{display:flex;flex-direction:column;justify-content:center;gap:16px}
 .xs-head{text-align:center;color:#402b35}
 .xs-head h1{font-size:clamp(25px,7.1cqw,31px);letter-spacing:-.6px}
@@ -287,11 +288,14 @@ main{flex:1;display:flex;min-height:0;position:relative;overflow:hidden}
 .xs-resume{order:2;align-self:center;min-height:30px;color:#82425c}
 .xs-prompt{min-height:36px;border:1px solid #f1dde6;border-radius:19px;padding:6px 10px;color:#713853;background:#fff;font-size:12px;font-weight:550}
 .xs-review{background:#fce6ee;border-color:#fce6ee}
-.home:not([data-xs-chat]) .xs-compose{align-items:flex-end;gap:8px;padding:8px 8px 8px 13px;border-color:#eadde0;border-radius:20px;box-shadow:0 3px 12px #89576810}
+.home:not([data-xs-chat]) .xs-compose{padding:8px 8px 8px 13px;border-color:#eadde0;border-radius:20px;box-shadow:0 3px 12px #89576810}
 .home:not([data-xs-chat]) .xs-compose:focus-within{border-color:#d991a4}
-.home:not([data-xs-chat]) .xs-compose textarea{line-height:22px;min-height:58px;max-height:108px;padding:6px 0}
 .home:not([data-xs-chat]) .xs-compose textarea::placeholder{color:#88777e}
 .home:not([data-xs-chat]) .xs-compose .go{width:36px;height:36px;border-radius:12px;background:#b64060}
+.xs-compose{display:grid;gap:4px}
+.xs-compose textarea{width:100%;line-height:22px;padding:5px 0}
+.xs-compose-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.xs-compose-tools #xs-wallet-entry{white-space:nowrap}
 .xs-compose .xs-mic{width:40px;height:39px;color:#9a4964;border-radius:14px}
 .xs-mic:active{background:#ffedf3}
 .xs-voice-bar{padding:10px 12px;border:1px solid #f0dbe4;border-radius:19px;background:#fff}
@@ -325,13 +329,17 @@ main{flex:1;display:flex;min-height:0;position:relative;overflow:hidden}
  #device[data-xs-keyboard] .panel{border-radius:0}
  #device[data-xs-keyboard] :is(.status,.indicator){display:none}
 }
-.xs-group{gap:8px;padding:0 12px;border:1px solid #f3e6e8;border-radius:18px;background:#fffaf9;box-shadow:var(--elev)}
-.xs-group-open{flex:1;min-width:0;justify-content:flex-start;gap:10px;min-height:65px;padding:9px 0;text-align:left}
-.xs-group-open .badge{width:35px;height:35px;border-radius:12px}
-.xs-group-open b,.xs-group-open small{display:block}
-.xs-group-open b{color:#502f40;font-size:15px}
-.xs-group-open small{margin-top:3px;color:#826774;font-size:12px;line-height:1.4}
-.xs-group-members{flex:none;white-space:nowrap}
+.xs-group{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 8px;padding:10px 11px 11px;border:1px solid #f4dce5;border-radius:18px;background:#fcebf0}
+.xs-group-heading,.xs-group-avatars{display:flex;align-items:center}
+.xs-group-heading{gap:8px}
+.xs-group-avatars:empty{display:none}
+.xs-group-avatars .av{--face:25px;border:1.5px solid #fff8fa}
+.xs-group-avatars .av+.av{margin-left:-8px}
+.xs-group-heading h2{font-size:15px;color:#502f40}
+.xs-group-members{min-height:32px;white-space:nowrap}
+.xs-group-open{grid-column:1/-1;justify-content:space-between;min-height:39px;padding:6px 7px 6px 11px;border:1px solid #f2dce5;border-radius:12px;background:#fffafa;text-align:left}
+.xs-group-open>span{font-size:13px;color:#806271}
+.xs-group-open strong{display:inline-flex;align-items:center;gap:3px;padding:5px 7px;border-radius:9px;background:#f9e1e9;color:#a43657;font-size:12px;white-space:nowrap}
 .xs-select{appearance:auto}
 .xs-piece{padding:12px 13px;margin:0 0 10px;border:1px solid #f2e2e7;border-radius:17px;background:#fff7f9;overflow-wrap:anywhere}
 .xs-piece .field{margin:5px 0 10px}

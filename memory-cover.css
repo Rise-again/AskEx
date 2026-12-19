@@ -39,6 +39,9 @@
 .memory-move{width:35px;height:36px;border-radius:10px;background:#faf1f5;color:#993952}
 .wallet-send-hint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 10px;border:1px solid #f2dce5;border-radius:12px;background:#fff1f5;color:#783951;font-size:13px;line-height:1.45}
 .wallet-send-hint .cover-action{flex:none;color:#a53d60}
+.wallet-payment{display:grid;justify-items:start;gap:10px}
+.wallet-payment .field{width:100%}
+.wallet-payment-qr{width:min(216px,100%);height:auto;background:#fff}
 #chat-wallet-hint{margin-bottom:6px}
 .chat-model-control{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:3px;min-height:34px;padding:4px 7px;border:1px solid #f0dfe6;border-radius:11px;background:#fff7fa;color:#783951;font-size:12px;white-space:nowrap}
 .chat-model-control:hover,.chat-model-control:focus-visible{background:#ffedf3}
